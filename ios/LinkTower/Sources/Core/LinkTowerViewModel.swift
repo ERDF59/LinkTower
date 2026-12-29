@@ -1,6 +1,27 @@
 import Foundation
 import SwiftUI
 
+private final class SessionHolder {
+    var sessionHandle: UInt64 = 0
+    var pollTask: Task<Void, Never>? = nil
+    var speedTask: Task<Void, Never>? = nil
+
+    func cancelTasks() {
+        pollTask?.cancel()
+        speedTask?.cancel()
+        pollTask = nil
+        speedTask = nil
+    }
+
+    deinit {
+        pollTask?.cancel()
+        speedTask?.cancel()
+        if sessionHandle != 0 {
+            RustBridge.disconnect(handle: sessionHandle)
+        }
+    }
+}
+
 @MainActor
 final class LinkTowerViewModel: ObservableObject {
     @Published var connected = false
@@ -40,9 +61,7 @@ final class LinkTowerViewModel: ObservableObject {
     private let store = ProfileStore()
     private let transport = URLSessionTransport()
     private let worker = DispatchQueue(label: "com.linktower.cpe.rust", qos: .userInitiated)
-    private var sessionHandle: UInt64 = 0
-    private var pollTask: Task<Void, Never>? = nil
-    private var speedTask: Task<Void, Never>? = nil
+    private let holder = SessionHolder()
     private var authRejected = false
 
     init() {
@@ -146,8 +165,8 @@ final class LinkTowerViewModel: ObservableObject {
         connecting = true
         loginError = nil
         stopPolling()
-        let oldHandle = sessionHandle
-        sessionHandle = 0
+        let oldHandle = holder.sessionHandle
+        holder.sessionHandle = 0
         worker.async { [weak self] in
             guard let self = self else { return }
             RustBridge.disconnect(handle: oldHandle)
@@ -161,7 +180,7 @@ final class LinkTowerViewModel: ObservableObject {
             )
             Task { @MainActor in
                 if res.ok, let snap = res.snapshot {
-                    self.sessionHandle = res.handle
+                    self.holder.sessionHandle = res.handle
                     self.authRejected = false
                     var updated = profile
                     updated.family = res.family
@@ -218,8 +237,8 @@ final class LinkTowerViewModel: ObservableObject {
 
     func disconnect() {
         stopPolling()
-        let h = sessionHandle
-        sessionHandle = 0
+        let h = holder.sessionHandle
+        holder.sessionHandle = 0
         worker.async { [weak self] in
             RustBridge.disconnect(handle: h)
             self?.transport.clearCookies()
@@ -241,19 +260,19 @@ final class LinkTowerViewModel: ObservableObject {
     func startPolling() {
         stopPolling()
         guard connected, refreshSeconds > 0 else { return }
-        pollTask = Task {
-            while !Task.isCancelled && sessionHandle != 0 {
+        holder.pollTask = Task {
+            while !Task.isCancelled && holder.sessionHandle != 0 {
                 try? await Task.sleep(nanoseconds: UInt64(refreshSeconds) * 1_000_000_000)
-                if !Task.isCancelled && sessionHandle != 0 {
+                if !Task.isCancelled && holder.sessionHandle != 0 {
                     refreshNow(forceFull: false)
                 }
             }
         }
-        speedTask = Task {
-            while !Task.isCancelled && sessionHandle != 0 {
+        holder.speedTask = Task {
+            while !Task.isCancelled && holder.sessionHandle != 0 {
                 try? await Task.sleep(nanoseconds: 1_200_000_000)
-                if !Task.isCancelled && activeTab == .dashboard && sessionHandle != 0 {
-                    let h = sessionHandle
+                if !Task.isCancelled && activeTab == .dashboard && holder.sessionHandle != 0 {
+                    let h = holder.sessionHandle
                     worker.async { [weak self] in
                         guard let self = self else { return }
                         if let env = RustBridge.speed(handle: h, transport: self.transport),
@@ -267,14 +286,11 @@ final class LinkTowerViewModel: ObservableObject {
     }
 
     func stopPolling() {
-        pollTask?.cancel()
-        speedTask?.cancel()
-        pollTask = nil
-        speedTask = nil
+        holder.cancelTasks()
     }
 
     func refreshNow(forceFull: Bool = true) {
-        let h = sessionHandle
+        let h = holder.sessionHandle
         guard h != 0 else { return }
         refreshing = true
         worker.async { [weak self] in
@@ -298,7 +314,7 @@ final class LinkTowerViewModel: ObservableObject {
     }
 
     private func exec<T: Codable>(_ action: String, payload: [String: Any] = [:], completion: @escaping (ApiEnvelope<T>?) -> Void) {
-        let h = sessionHandle
+        let h = holder.sessionHandle
         guard h != 0 else { completion(nil); return }
         let jsonStr: String = {
             guard let data = try? JSONSerialization.data(withJSONObject: payload),
@@ -321,7 +337,7 @@ final class LinkTowerViewModel: ObservableObject {
 
     func applyRatMode(_ mode: String) {
         busyAction = true
-        exec("setRat", payload: ["ratMode": mode]) { [weak self] (env: ApiEnvelope<[String: String]>?) in
+        exec("setRat", payload: ["ratMode": mode]) { [weak self] (env: ApiEnvelope<EmptyData>?) in
             self?.busyAction = false
             self?.showToast(env?.message ?? "操作失败")
             self?.refreshRadioControls()
@@ -331,7 +347,7 @@ final class LinkTowerViewModel: ObservableObject {
 
     func applyBands(nr: [Int], lte: [Int], reset: Bool) {
         busyAction = true
-        exec("setBands", payload: ["nrBands": nr, "lteBands": lte, "reset": reset]) { [weak self] (env: ApiEnvelope<[String: String]>?) in
+        exec("setBands", payload: ["nrBands": nr, "lteBands": lte, "reset": reset]) { [weak self] (env: ApiEnvelope<EmptyData>?) in
             self?.busyAction = false
             self?.showToast(env?.message ?? "操作失败")
             self?.refreshRadioControls()
@@ -341,7 +357,7 @@ final class LinkTowerViewModel: ObservableObject {
 
     func lockCell(rat: String, pci: String, arfcn: String, band: String = "") {
         busyAction = true
-        exec("lockCell", payload: ["rat": rat, "pci": pci, "arfcn": arfcn, "band": band]) { [weak self] (env: ApiEnvelope<[String: String]>?) in
+        exec("lockCell", payload: ["rat": rat, "pci": pci, "arfcn": arfcn, "band": band]) { [weak self] (env: ApiEnvelope<EmptyData>?) in
             self?.busyAction = false
             self?.showToast(env?.message ?? "锁定失败")
             self?.refreshRadioControls()
@@ -351,7 +367,7 @@ final class LinkTowerViewModel: ObservableObject {
 
     func unlockCell() {
         busyAction = true
-        exec("unlockCell") { [weak self] (env: ApiEnvelope<[String: String]>?) in
+        exec("unlockCell") { [weak self] (env: ApiEnvelope<EmptyData>?) in
             self?.busyAction = false
             self?.showToast(env?.message ?? "解锁失败")
             self?.refreshRadioControls()
@@ -401,7 +417,7 @@ final class LinkTowerViewModel: ObservableObject {
 
     func sendSms(to: String, body: String) {
         busyAction = true
-        exec("smsSend", payload: ["to": to, "body": body]) { [weak self] (env: ApiEnvelope<[String: String]>?) in
+        exec("smsSend", payload: ["to": to, "body": body]) { [weak self] (env: ApiEnvelope<EmptyData>?) in
             self?.busyAction = false
             self?.showToast(env?.message ?? "发送失败")
             if env?.ok == true { self?.refreshSms() }
@@ -409,7 +425,7 @@ final class LinkTowerViewModel: ObservableObject {
     }
 
     func deleteSms(rawId: String, outgoing: Bool) {
-        exec("smsDelete", payload: ["rawId": rawId, "outgoing": outgoing]) { [weak self] (env: ApiEnvelope<[String: String]>?) in
+        exec("smsDelete", payload: ["rawId": rawId, "outgoing": outgoing]) { [weak self] (env: ApiEnvelope<EmptyData>?) in
             self?.showToast(env?.message ?? "删除失败")
             if env?.ok == true { self?.refreshSms() }
         }
@@ -420,7 +436,7 @@ final class LinkTowerViewModel: ObservableObject {
         guard !targets.isEmpty else { return }
         let rawIds = targets.map(\.rawId).filter { !$0.isEmpty }
         let readKeys = targets.map(\.readKey).filter { !$0.isEmpty }
-        exec("smsRead", payload: ["rawIds": rawIds, "readKeys": readKeys]) { [weak self] (env: ApiEnvelope<[String: String]>?) in
+        exec("smsRead", payload: ["rawIds": rawIds, "readKeys": readKeys]) { [weak self] (env: ApiEnvelope<EmptyData>?) in
             self?.showToast(env?.message ?? "标记已读失败")
             if env?.ok == true { self?.refreshSms() }
         }
@@ -509,7 +525,7 @@ final class LinkTowerViewModel: ObservableObject {
         let arr: [[String: Any]] = items.map { (role, newMask) in
             ["rat": role.rat, "band": role.band, "mask": newMask, "expected": role.mask]
         }
-        exec("air6ApplyBandRoles", payload: ["items": arr]) { [weak self] (env: ApiEnvelope<[String: Int]>?) in
+        exec("air6ApplyBandRoles", payload: ["items": arr]) { [weak self] (env: ApiEnvelope<EmptyData>?) in
             self?.busyAction = false
             self?.showToast(env?.message ?? "P/S 权限应用失败")
             if env?.ok == true {
@@ -583,15 +599,9 @@ final class LinkTowerViewModel: ObservableObject {
 
     func rebootDevice() {
         busyAction = true
-        exec("reboot") { [weak self] (env: ApiEnvelope<[String: String]>?) in
+        exec("reboot") { [weak self] (env: ApiEnvelope<EmptyData>?) in
             self?.busyAction = false
             self?.showToast(env?.message ?? "重启指令已提交")
         }
-    }
-
-    deinit {
-        pollTask?.cancel()
-        speedTask?.cancel()
-        RustBridge.disconnect(handle: sessionHandle)
     }
 }

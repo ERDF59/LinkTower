@@ -65,9 +65,9 @@ impl HttpTransport for CTransport {
         body: &str,
         timeout_ms: u64,
     ) -> Result<HttpResponse, CoreError> {
-        let c_method = CString::new(method).unwrap_or_default();
-        let c_url = CString::new(url).unwrap_or_default();
-        let c_ct = CString::new(content_type).unwrap_or_default();
+        let c_method = CString::new(method.replace('\0', "")).unwrap_or_default();
+        let c_url = CString::new(url.replace('\0', "")).unwrap_or_default();
+        let c_ct = CString::new(content_type.replace('\0', "")).unwrap_or_default();
         let c_body = CString::new(body.replace('\0', "")).unwrap_or_default();
 
         let resp_ptr = (self.cb)(

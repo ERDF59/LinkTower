@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -740,9 +741,9 @@ fun RadioScreen(
 
     if (showAir6FailoverSheet) {
         var bandEn by remember(a6.failoverBandEnabled) { mutableStateOf(a6.failoverBandEnabled) }
-        var bandSec by remember(a6.failoverBandTimeout) { mutableStateOf(a6.failoverBandTimeout) }
+        var bandSec by remember(a6.failoverBandTimeout) { mutableIntStateOf(a6.failoverBandTimeout) }
         var pciEn by remember(a6.failoverPciEnabled) { mutableStateOf(a6.failoverPciEnabled) }
-        var pciSec by remember(a6.failoverPciTimeout) { mutableStateOf(a6.failoverPciTimeout) }
+        var pciSec by remember(a6.failoverPciTimeout) { mutableIntStateOf(a6.failoverPciTimeout) }
         val presets = listOf(30, 60, 90, 120, 180, 300, 600)
         ModalBottomSheet(
             onDismissRequest = { showAir6FailoverSheet = false },
@@ -898,8 +899,8 @@ fun RadioScreen(
     }
 
     if (showAir6CaSheet) {
-        var dlDraft by remember(a6.caDlCount) { mutableStateOf(a6.caDlCount ?: 4) }
-        var ulDraft by remember(a6.caUlCount) { mutableStateOf(a6.caUlCount ?: 2) }
+        var dlDraft by remember(a6.caDlCount) { mutableIntStateOf(a6.caDlCount ?: 4) }
+        var ulDraft by remember(a6.caUlCount) { mutableIntStateOf(a6.caUlCount ?: 2) }
         ModalBottomSheet(
             onDismissRequest = { showAir6CaSheet = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

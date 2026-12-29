@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
@@ -94,25 +95,25 @@ class ProfileStore(context: Context) {
                     .put("family", p.family)
             )
         }
-        prefs.edit()
-            .putString("profiles_enc", encrypt(arr.toString()))
-            .putString("active_profile_id", activeId)
-            .apply()
+        prefs.edit {
+            putString("profiles_enc", encrypt(arr.toString()))
+            putString("active_profile_id", activeId)
+        }
     }
 
     fun activeProfileId(): String? = prefs.getString("active_profile_id", null)
 
     var themeMode: ThemeMode
         get() = ThemeMode.fromKey(prefs.getString("theme_mode", ThemeMode.SYSTEM.key))
-        set(value) = prefs.edit().putString("theme_mode", value.key).apply()
+        set(value) = prefs.edit { putString("theme_mode", value.key) }
 
     var dynamicColor: Boolean
         get() = prefs.getBoolean("dynamic_color", true)
-        set(value) = prefs.edit().putBoolean("dynamic_color", value).apply()
+        set(value) = prefs.edit { putBoolean("dynamic_color", value) }
 
     var refreshSeconds: Int
         get() = prefs.getInt("refresh_sec", 5)
-        set(value) = prefs.edit().putInt("refresh_sec", value).apply()
+        set(value) = prefs.edit { putInt("refresh_sec", value) }
 
     fun loadQuota(): QuotaConfig = QuotaConfig(
         limitGb = prefs.getFloat("quota_gb", 0f).toDouble(),
@@ -120,10 +121,10 @@ class ProfileStore(context: Context) {
     )
 
     fun saveQuota(config: QuotaConfig) {
-        prefs.edit()
-            .putFloat("quota_gb", config.limitGb.toFloat())
-            .putInt("quota_warn", config.warnPct.coerceIn(1, 100))
-            .apply()
+        prefs.edit {
+            putFloat("quota_gb", config.limitGb.toFloat())
+            putInt("quota_warn", config.warnPct.coerceIn(1, 100))
+        }
     }
 
     fun loadAir6RfPower(profileId: String): Air6RfPowerPref {
@@ -148,6 +149,6 @@ class ProfileStore(context: Context) {
             .put("rat", pref.rat)
             .put("power", pref.power.coerceIn(0, 29))
             .put("enabled", pref.enabled)
-        prefs.edit().putString("air6_rf_$profileId", o.toString()).apply()
+        prefs.edit { putString("air6_rf_$profileId", o.toString()) }
     }
 }

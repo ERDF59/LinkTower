@@ -7,6 +7,7 @@ struct DeviceView: View {
     @State private var showAt = false
     @State private var showTasks = false
     @State private var showUsb = false
+    @State private var showImei = false
     @State private var confirmReboot = false
 
     var body: some View {
@@ -59,11 +60,12 @@ struct DeviceView: View {
                             if a6.usbSupported {
                                 toolButton("cable.connector", "USB 功能模式", a6.usbCurrent.uppercased(), soft.accent) { showUsb = true }
                             }
+                            toolButton("number", "IMEI 管理", "读取与修改模组 IMEI", soft.accent) { showImei = true }
                         }
                         if vm.snapshot.family == "zlt" || vm.snapshot.family == "air6" {
                             toolButton("arrow.down.circle", "固件更新检查", vm.fota?.message ?? "点击检查", soft.accent) { vm.checkFota() }
                         }
-                        toolButton("power", "重启设备", "中断连接约 1 分钟", soft.badFg) { confirmReboot = true }
+                        toolButton("power", "重启设备", "中断连接约 1 分钟", soft.badFg, danger: true) { confirmReboot = true }
                     }
                 }
 
@@ -103,6 +105,7 @@ struct DeviceView: View {
         .sheet(isPresented: $showAt) { AtConsoleSheet(vm: vm) }
         .sheet(isPresented: $showTasks) { Air6TasksSheet(vm: vm) }
         .sheet(isPresented: $showUsb) { Air6UsbSheet(vm: vm) }
+        .sheet(isPresented: $showImei) { Air6ImeiSheet(vm: vm) }
         .alert("确认重启设备", isPresented: $confirmReboot) {
             Button("取消", role: .cancel) {}
             Button("确认重启", role: .destructive) { vm.rebootDevice() }
@@ -119,7 +122,7 @@ struct DeviceView: View {
         }
     }
 
-    private func toolButton(_ icon: String, _ title: String, _ sub: String, _ tint: Color, action: @escaping () -> Void) -> some View {
+    private func toolButton(_ icon: String, _ title: String, _ sub: String, _ tint: Color, danger: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: icon)
@@ -128,7 +131,7 @@ struct DeviceView: View {
                     .background(tint.opacity(0.14))
                     .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 VStack(alignment: .leading) {
-                    Text(title).font(.system(size: 13.5, weight: .bold)).foregroundColor(tint == .red ? tint : .primary)
+                    Text(title).font(.system(size: 13.5, weight: .bold)).foregroundColor(danger ? tint : .primary)
                     Text(sub).font(.system(size: 11)).foregroundColor(.secondary)
                 }
                 Spacer()
@@ -177,6 +180,8 @@ private struct Air6TasksSheet: View {
     @ObservedObject var vm: LinkTowerViewModel
     @State private var name = ""
     @State private var cron = "0 4 * * *"
+    @State private var action = "rat"
+    @State private var paramValue = "19"
 
     var body: some View {
         NavigationStack {
@@ -194,11 +199,33 @@ private struct Air6TasksSheet: View {
                         Button("删除", role: .destructive) { vm.deleteAir6Task(id: t.id) }
                     }
                 }
-                Section("新增任务（切换制式）") {
+                Section("新增任务") {
                     TextField("任务名称", text: $name)
                     TextField("Cron 表达式", text: $cron)
+                    Picker("任务类型", selection: $action) {
+                        Text("切换制式").tag("rat")
+                        Text("解除锁定").tag("unlock")
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: action) { next in
+                        paramValue = next == "rat" ? "19" : "all"
+                    }
+                    if action == "rat" {
+                        Picker("目标制式", selection: $paramValue) {
+                            Text("自动").tag("21")
+                            Text("4G+5G").tag("19")
+                            Text("仅5G").tag("15")
+                            Text("仅4G").tag("3")
+                        }
+                    } else {
+                        Picker("解锁目标", selection: $paramValue) {
+                            Text("全部").tag("all")
+                            Text("频段").tag("band")
+                            Text("小区").tag("pci")
+                        }
+                    }
                     Button("添加") {
-                        vm.saveAir6Task(name: name, cron: cron, action: "rat", paramValue: "19")
+                        vm.saveAir6Task(name: name, cron: cron, action: action, paramValue: paramValue)
                         name = ""
                     }.disabled(name.isEmpty)
                 }
@@ -207,6 +234,37 @@ private struct Air6TasksSheet: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.large])
+    }
+}
+
+private struct Air6ImeiSheet: View {
+    @ObservedObject var vm: LinkTowerViewModel
+    @State private var imei = ""
+    @State private var confirmWrite = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(footer: Text("写入前请核对 15 位号码；修改可能影响设备联网。")) {
+                    TextField("15 位 IMEI", text: $imei)
+                        .keyboardType(.numberPad)
+                    Button("写入 IMEI") { confirmWrite = true }
+                        .disabled(imei.filter(\.isNumber).count != 15)
+                }
+            }
+            .navigationTitle("IMEI 管理")
+            .navigationBarTitleDisplayMode(.inline)
+            .onAppear { imei = vm.air6Tools.imei }
+            .alert("确认写入 IMEI", isPresented: $confirmWrite) {
+                Button("取消", role: .cancel) {}
+                Button("确认写入", role: .destructive) {
+                    vm.setAir6Imei(imei.filter(\.isNumber))
+                }
+            } message: {
+                Text("确认将模组 IMEI 修改为 15 位新值？")
+            }
+        }
+        .presentationDetents([.medium])
     }
 }
 

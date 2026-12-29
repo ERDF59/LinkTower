@@ -398,3 +398,5 @@ struct ApiEnvelope<T: Codable>: Codable {
     var message: String
     var data: T?
 }
+
+struct EmptyData: Codable {}

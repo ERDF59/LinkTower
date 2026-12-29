@@ -517,3 +517,916 @@ body[data-lan-device=air6].card-header-pro #hcBars i:nth-child(2) { height:9px!i
 body[data-lan-device=air6].card-header-pro #hcBars i:nth-child(3) { height:12px!important; }
 body[data-lan-device=air6].card-header-pro #hcBars i:nth-child(4) { height:16px!important; }
 @media(max-width:360px) { body[data-lan-device=air6].card-header-pro #hcTemp2 svg { width:16px; height:16px; } body[data-lan-device=air6].card-header-pro #hcTempTxt2 { font-size:11px!important; } }
+
+/* ---------------------------------------------------------------------------
+ * Material 3 Expressive & Android Adaptive Design Enhancements
+ * Follows Android Developers Design guidelines: Window Size Classes,
+ * tonal elevation, emphasized-decelerate motion, frosted navigation pill,
+ * 48dp touch ergonomics, and ZLT X300 GT 5G RF / Wi-Fi 7 telemetry cards.
+ * ------------------------------------------------------------------------- */
+:root {
+  --m3-ease: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+  --m3-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --m3-pill-bg: var(--m3-secondary-container, rgba(10, 132, 255, 0.14));
+  --m3-nav-glass: rgba(255, 255, 255, 0.80);
+  --m3-nav-border: rgba(15, 23, 42, 0.08);
+  --m3-card-shadow: 0 2px 10px rgba(15, 23, 42, 0.045), 0 0 0 1px rgba(15, 23, 42, 0.04);
+}
+html[data-theme=dark] {
+  --m3-pill-bg: var(--m3-secondary-container, rgba(56, 189, 248, 0.20));
+  --m3-nav-glass: rgba(22, 25, 34, 0.82);
+  --m3-nav-border: rgba(255, 255, 255, 0.09);
+  --m3-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* Smooth numeric telemetry without jitter during 1s speed refreshes. */
+#totalTraffic, #rxToday, #txToday, #todayTotalText, #rxPercent, #txPercent,
+#lanRuntimeCpu, #lanRuntimeRam, #lanRuntimeUptime,
+.zlt-rf-grid strong, .gnum, .metric-val {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Material 3 frosted floating bottom bar (Compact < 680px). */
+.tabbar {
+  background: var(--m3-nav-glass) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--m3-nav-border) !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14) !important;
+  border-radius: 28px !important;
+  padding: 6px 8px !important;
+  transition: transform 240ms var(--m3-ease), background-color 220ms ease;
+}
+.tabbar .tab-btn {
+  min-height: 48px;
+  border-radius: 22px;
+  transition: background-color 180ms var(--m3-ease), color 180ms ease, transform 120ms ease;
+}
+.tabbar .tab-btn.active {
+  background: var(--m3-pill-bg);
+}
+.tabbar .tab-btn:active {
+  transform: scale(0.95);
+}
+
+/* Emphasized-decelerate page entrance & tactile press feedback. */
+@keyframes m3PageIn {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.page.active {
+  animation: m3PageIn 200ms var(--m3-spring) both;
+}
+.progress-bar-dl, .progress-bar-ul, #progressDl, #progressUl {
+  transition: width 360ms var(--m3-spring);
+}
+.ios-row.clickable {
+  min-height: 52px;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+.ios-row.clickable:active {
+  transform: scale(0.992);
+}
+
+/* ZLT X300 GT 5G RF Engineering Telemetry Card */
+.zlt-rf-card {
+  padding: 14px 14px 12px;
+  box-shadow: var(--m3-card-shadow);
+}
+.zlt-rf-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px;
+}
+.zlt-rf-title {
+  font-size: 13px; font-weight: 700; color: var(--ios-text);
+  letter-spacing: 0.01em;
+}
+.zlt-rf-pill {
+  display: inline-flex; align-items: center; padding: 2px 9px;
+  border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: var(--m3-pill-bg); color: var(--m3-primary, var(--ios-primary));
+  white-space: nowrap;
+}
+.zlt-rf-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;
+}
+.zlt-rf-grid > div {
+  min-width: 0; padding: 8px 6px; border-radius: 12px;
+  background: var(--ios-bg); text-align: center;
+}
+.zlt-rf-grid span {
+  display: block; font-size: 10px; color: var(--ios-text-secondary);
+  margin-bottom: 3px; white-space: nowrap;
+}
+.zlt-rf-grid strong {
+  display: block; font-size: 12.5px; font-weight: 700; color: var(--ios-text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.zlt-rf-foot {
+  margin-top: 9px; padding-top: 8px;
+  border-top: 1px solid var(--ios-border);
+  font-size: 11px; color: var(--ios-text-secondary);
+  text-align: center; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html[data-theme=dark] body[data-lan-family=zlt].card-header-pro #zltRfCard {
+  background:
+    radial-gradient(70% 92% at 4% -6%, rgba(0, 199, 190, .20), transparent 62%),
+    radial-gradient(90% 104% at 96% -10%, rgba(10, 132, 255, .24), transparent 66%),
+    radial-gradient(70% 84% at 82% 112%, rgba(123, 97, 255, .20), transparent 64%),
+    linear-gradient(145deg, #1a232a, #1a2028 52%, #24212b) !important;
+  border-color: rgba(184, 210, 238, .18) !important;
+}
+body[data-lan-family=zlt].card-header-pro #zltRfCard {
+  background:
+    radial-gradient(70% 92% at 4% -6%, rgba(0, 199, 190, .14), transparent 62%),
+    radial-gradient(90% 104% at 96% -10%, rgba(10, 132, 255, .14), transparent 66%),
+    radial-gradient(70% 84% at 82% 112%, rgba(123, 97, 255, .12), transparent 64%),
+    linear-gradient(145deg, #ffffff, #f3f7fd 58%, #f8f5ff) !important;
+}
+
+/* ZLT Wi-Fi 7 Band Pills & native controls */
+.zlt-band-pill {
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+}
+.zlt-band-6g { background: rgba(139, 92, 246, .16); color: #7c3aed; }
+.zlt-band-5g { background: rgba(59, 130, 246, .16); color: #2563eb; }
+.zlt-band-24g { background: rgba(20, 184, 166, .16); color: #0f766e; }
+.zlt-band-eth { background: rgba(100, 116, 139, .16); color: #475569; }
+html[data-theme=dark] .zlt-band-6g { color: #c4b5fd; }
+html[data-theme=dark] .zlt-band-5g { color: #93c5fd; }
+html[data-theme=dark] .zlt-band-24g { color: #5eead4; }
+html[data-theme=dark] .zlt-band-eth { color: #cbd5e1; }
+
+.zlt-check-row { display: flex !important; align-items: center; justify-content: space-between; gap: 10px; }
+.zlt-check-row input[type=checkbox] { width: 22px !important; height: 22px; margin: 0 !important; accent-color: var(--m3-primary, var(--ios-primary)); }
+.zlt-week-wrap { margin: 12px 0; font-size: 13px; }
+.zlt-week-wrap > span { display: block; margin-bottom: 8px; }
+.zlt-full-btn { width: 100%; margin-top: 12px; min-height: 44px; font-weight: 600; }
+.zlt-scan-chip {
+  display: inline-flex; align-items: center; padding: 4px 10px; margin-left: auto;
+  border: 1px solid var(--ios-border); border-radius: 999px;
+  background: var(--m3-pill-bg); color: var(--m3-primary, var(--ios-primary));
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.zlt-scan-results { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.zlt-row-status { font-size: 13px; color: var(--ios-text-secondary); }
+.zlt-modal-card .air6-modal-content { max-height: 68vh; }
+#zltModal button { padding: 10px 12px; border: 0; border-radius: 999px; background: var(--ios-bg); color: var(--ios-primary); font-size: 14px; cursor: pointer; }
+#zltModal button.air6-primary { background: var(--ios-primary); color: #fff; }
+#zltModal .air6-chips button { padding: 6px 10px; border: 1px solid var(--ios-border); font-size: 12px; }
+#zltModal .air6-chips button.selected { border-color: var(--ios-primary); background: var(--m3-pill-bg); font-weight: 700; }
+
+/* Android Canonical Adaptive Layout: Medium & Expanded (>= 600dp)
+ * Follows Android Window Size Classes: transforms bottom bar into a
+ * left-docked Material 3 Navigation Rail and upgrades Overview into a
+ * balanced 2-column dashboard grid. */
+@media (min-width: 600px) {
+  body {
+    padding-bottom: 28px !important;
+  }
+  .tabbar {
+    position: fixed !important;
+    left: 12px !important;
+    top: 50% !important;
+    bottom: auto !important;
+    right: auto !important;
+    transform: translateY(-50%) !important;
+    width: 72px !important;
+    max-width: 72px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 10px 6px !important;
+    gap: 6px !important;
+    border-radius: 26px !important;
+  }
+  .tabbar .tab-btn {
+    flex: 0 0 auto !important;
+    min-height: 54px !important;
+    padding: 6px 4px !important;
+    border-radius: 18px !important;
+    justify-content: center !important;
+  }
+  .page {
+    box-sizing: border-box;
+    max-width: 1020px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 96px !important;
+    padding-right: 20px !important;
+  }
+  #page-sms {
+    left: 92px !important;
+    right: 0 !important;
+  }
+  #page-overview.active {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  #page-overview > .page-title,
+  #page-overview > .header-card,
+  #page-overview > #headerCard,
+  #page-overview > #zltRfCard,
+  #page-overview > #caCard,
+  #page-overview > #caRowCard,
+  #page-overview > #speedCard,
+  #page-overview > .speed-card,
+  #page-overview > .ambr-qci-card {
+    grid-column: 1 / -1;
+  }
+  #page-overview > .card {
+    margin-bottom: 0 !important;
+  }
+  #page-overview > #lanRuntimeCard {
+    height: auto !important;
+    min-height: 82px;
+  }
+  .zlt-rf-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lock-modal-container, .lock-dialog-box {
+    max-width: 520px !important;
+  }
+}
+
+/* Respect system reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .page.active, .tabbar, .tabbar .tab-btn, .ios-row.clickable, #progressDl, #progressUl {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Live visual audit polish: Material 3 connection status pill & compact login modal */
+#acStatusBadge {
+  display: inline-flex !important;
+  align-items: center;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  background: rgba(100, 116, 139, 0.14) !important;
+  color: var(--ios-text-secondary) !important;
+}
+#acStatusBadge[data-state="ok"] {
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #047857 !important;
+}
+html[data-theme=dark] #acStatusBadge[data-state="ok"] {
+  background: rgba(16, 185, 129, 0.22) !important;
+  color: #6ee7b7 !important;
+}
+#acStatusBadge[data-state="verifying"] {
+  background: rgba(59, 130, 246, 0.16) !important;
+  color: #1d4ed8 !important;
+}
+html[data-theme=dark] #acStatusBadge[data-state="verifying"] {
+  color: #93c5fd !important;
+}
+
+@media (max-height: 760px) {
+  #localLoginModal .lock-modal-container,
+  #localLoginModal > div {
+    padding: 16px 16px 14px !important;
+    max-height: 92vh !important;
+  }
+  #localLoginModal h2 { margin-bottom: 10px !important; font-size: 20px !important; }
+  #localLoginModal label { margin-top: 8px !important; margin-bottom: 4px !important; font-size: 12px !important; }
+  #localLoginModal input, #localLoginModal select { padding-top: 9px !important; padding-bottom: 9px !important; min-height: 40px !important; }
+  #localLoginModal .lan-profile-actions { margin-top: 6px !important; }
+}
+
+/* ---------------------------------------------------------------------------
+ * Soft-OS (Cool-SIOS) × Material 3 Expressive Synthesis
+ * Inspired by SoftBank CPE reference craft: crisp #f1f5f9 canvas, airy 22px
+ * cards, low-saturation Indigo accent harmonized with Android 12+ Dynamic Color,
+ * icon-box active Dock pill, composite signal score hero, monthly quota bar,
+ * 4-column neighbor strength table, grouped AT presets & tri-band Wi-Fi tags.
+ * ------------------------------------------------------------------------- */
+:root {
+  --ios-bg: #f1f5f9;
+  --ios-card-bg: #ffffff;
+  --soft-accent: var(--m3-primary, #6366f1);
+  --soft-accent-soft: var(--m3-secondary-container, rgba(99, 102, 241, 0.12));
+  --soft-shadow: 0 10px 28px rgba(148, 163, 184, 0.20), 0 0 0 1px rgba(15, 23, 42, 0.04);
+  --soft-track: #e2e8f0;
+  --soft-rule: #eef2f7;
+  --soft-good-bg: rgba(16, 185, 129, 0.14);
+  --soft-good-fg: #047857;
+  --soft-warn-bg: rgba(245, 158, 11, 0.16);
+  --soft-warn-fg: #b45309;
+  --soft-bad-bg: rgba(239, 68, 68, 0.14);
+  --soft-bad-fg: #dc2626;
+}
+html[data-theme=dark] {
+  --ios-bg: #101218;
+  --ios-card-bg: #1a1d26;
+  --soft-accent: var(--m3-primary, #818cf8);
+  --soft-accent-soft: var(--m3-secondary-container, rgba(129, 140, 248, 0.20));
+  --soft-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --soft-track: rgba(255, 255, 255, 0.11);
+  --soft-rule: rgba(255, 255, 255, 0.07);
+  --soft-good-bg: rgba(52, 211, 153, 0.18);
+  --soft-good-fg: #6ee7b7;
+  --soft-warn-bg: rgba(251, 191, 36, 0.18);
+  --soft-warn-fg: #fcd34d;
+  --soft-bad-bg: rgba(248, 113, 113, 0.18);
+  --soft-bad-fg: #fca5a5;
+}
+
+body:not(.has-wallpaper) .card,
+body:not(.has-wallpaper) .ios-list {
+  border-radius: 22px;
+  box-shadow: var(--soft-shadow);
+}
+body.has-wallpaper .card,
+body.has-wallpaper .ios-list {
+  border-radius: 22px;
+}
+
+/* Floating Capsule Dock with Active Icon-Box Highlight (zero tap artifacts) */
+.tabbar {
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 30px !important;
+  background: rgba(255, 255, 255, 0.90) !important;
+  box-shadow: 0 12px 32px rgba(148, 163, 184, 0.30), 0 1px 0 rgba(255, 255, 255, 0.85) inset !important;
+  padding: 7px 10px !important;
+  gap: 2px;
+}
+html[data-theme=dark] .tabbar {
+  background: rgba(22, 25, 34, 0.88) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+.tabbar .tab-btn,
+.tabbar .tab-btn:active,
+.tabbar .tab-btn:focus,
+.tabbar .tab-btn:focus-visible,
+.tabbar .tab-btn:hover {
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.tabbar .tab-btn {
+  color: #94a3b8;
+  gap: 3px;
+  padding: 3px 6px !important;
+  min-height: 48px;
+  border-radius: 18px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.tabbar .tab-btn > svg,
+.tabbar .tab-btn > span > svg {
+  width: 36px !important;
+  height: 32px !important;
+  padding: 6px !important;
+  box-sizing: border-box !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  fill: currentColor;
+  transform: translateZ(0) !important;
+  filter: none !important;
+  transition: background-color 180ms var(--m3-ease), color 180ms ease, box-shadow 180ms var(--m3-ease);
+}
+.tabbar .tab-btn.active {
+  background: transparent !important;
+  color: var(--soft-accent) !important;
+}
+.tabbar .tab-btn.active > svg,
+.tabbar .tab-btn.active > span > svg {
+  background: var(--soft-accent) !important;
+  fill: #ffffff !important;
+  color: #ffffff !important;
+  transform: none !important;
+  filter: none !important;
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.28) !important;
+}
+.tabbar .tab-btn.active span:not(#smsBadge):not(#air6OtaTabBadge) {
+  font-weight: 700;
+}
+.tabbar #smsBadge {
+  top: -3px !important;
+  right: -5px !important;
+  z-index: 2;
+}
+.tabbar .tab-btn:active > svg,
+.tabbar .tab-btn:active > span > svg {
+  transform: scale(0.94) !important;
+}
+
+/* Modal bottom-sheet grab handle & soft inputs */
+#air6Control .lock-modal-container,
+#zltModal .lock-modal-container,
+#atModal .lock-modal-container,
+#softQuotaModal .lock-modal-container,
+#arSheetCard {
+  position: relative;
+}
+#air6Control .lock-modal-container::before,
+#zltModal .lock-modal-container::before,
+#atModal .lock-modal-container::before,
+#softQuotaModal .lock-modal-container::before,
+#arSheetCard::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.42);
+  margin: 10px auto 2px;
+  flex: none;
+}
+#arSheetCard::before { margin: -8px auto 6px; }
+#air6Control .lock-modal-container .air6-modal-head,
+#zltModal .lock-modal-container .air6-modal-head {
+  padding-top: 8px;
+}
+#atModal .lock-modal-header {
+  padding-top: 6px;
+  background: transparent !important;
+  border-bottom: 1px solid var(--soft-rule) !important;
+}
+#atModal [data-page-node-id="atModalClose"] {
+  top: 16px !important;
+  right: 14px !important;
+}
+#atModal [data-page-node-id="atQuickRow0"] {
+  gap: 6px !important;
+  align-items: center;
+}
+
+#air6Control input:not([type=checkbox]):not([type=radio]),
+#air6Control select,
+#zltModal input:not([type=checkbox]):not([type=radio]),
+#zltModal select,
+#atModal #atInput,
+#softQuotaModal input[type=number] {
+  background: var(--ios-bg);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  transition: background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+#air6Control input:not([type=checkbox]):not([type=radio]):focus,
+#air6Control select:focus,
+#zltModal input:not([type=checkbox]):not([type=radio]):focus,
+#zltModal select:focus,
+#atModal #atInput:focus,
+#softQuotaModal input[type=number]:focus {
+  background: var(--ios-card-bg);
+  border-color: var(--soft-accent);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+  outline: none;
+}
+
+/* Header Quick Manual Refresh Button */
+.soft-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ios-card-bg);
+  color: var(--soft-accent);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+  cursor: pointer;
+  flex: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.soft-refresh-btn svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.soft-refresh-btn:active { transform: scale(0.90); }
+@keyframes softSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.soft-refresh-btn.spinning svg {
+  animation: softSpin 520ms var(--m3-spring);
+}
+
+/* Inline Signal Score Badge inside existing #gaugeCard header */
+#gaugeCard .card-mini-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.soft-grade-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  background: var(--soft-accent-soft);
+  color: var(--soft-accent);
+}
+.soft-grade-badge.good { background: var(--soft-good-bg); color: var(--soft-good-fg); }
+.soft-grade-badge.indigo { background: var(--soft-accent-soft); color: var(--soft-accent); }
+.soft-grade-badge.warn { background: var(--soft-warn-bg); color: var(--soft-warn-fg); }
+.soft-grade-badge.bad { background: var(--soft-bad-bg); color: var(--soft-bad-fg); }
+
+/* Real ZLT X300 GT Product Render inside Hero Card */
+body[data-lan-family=zlt].card-header-pro .hc-img {
+  width: 60px !important;
+  height: 102px !important;
+  flex: 0 0 60px !important;
+  object-fit: contain;
+  display: block !important;
+}
+@media (max-width: 350px) {
+  body[data-lan-family=zlt].card-header-pro .hc-img {
+    width: 48px !important;
+    height: 82px !important;
+    flex: 0 0 48px !important;
+  }
+}
+
+/* Monthly Traffic Quota Bar (#softQuotaWrap inside #trafficCard) */
+.soft-quota-wrap {
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--soft-rule);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.soft-flow-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ios-text-secondary);
+  margin-bottom: 6px;
+}
+.soft-flow-head strong {
+  color: var(--ios-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.soft-flow-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--soft-track);
+  overflow: hidden;
+}
+.soft-flow-bar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--soft-accent);
+  transition: width 340ms var(--m3-spring), background-color 220ms ease;
+}
+.soft-flow-bar i.warn { background: #f59e0b; }
+.soft-flow-bar i.over { background: #ef4444; }
+.soft-flow-tip {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--ios-text-secondary);
+  line-height: 1.4;
+}
+.soft-flow-tip.warn { color: var(--soft-warn-fg); font-weight: 600; }
+.soft-flow-tip.over { color: var(--soft-bad-fg); font-weight: 600; }
+.soft-quota-card {
+  max-width: 360px !important;
+  padding: 0 16px 16px !important;
+}
+.soft-quota-card label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ios-text-secondary);
+  margin: 10px 0 0;
+}
+.soft-quota-card input[type=number] {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 10px 12px;
+  font-size: 15px;
+  color: var(--ios-text);
+}
+.soft-quota-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.soft-quota-actions button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--ios-bg);
+  color: var(--ios-text);
+}
+.soft-quota-actions button.primary {
+  background: var(--soft-accent);
+  color: #ffffff;
+}
+
+/* Compact 4-Column Neighbor Cell Rank Card (#softNbRankCard) */
+.soft-nb-card {
+  padding: 13px 15px;
+  margin-bottom: 12px;
+  background: var(--ios-card-bg);
+  border-radius: 22px;
+  box-shadow: var(--soft-shadow);
+}
+.soft-nb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.soft-nb-head strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ios-text);
+}
+.soft-nb-head span {
+  font-size: 11px;
+  color: var(--ios-text-secondary);
+}
+.soft-nb-cols,
+.soft-nb-row {
+  display: grid;
+  grid-template-columns: 58px 52px minmax(0, 1fr) 68px;
+  gap: 8px;
+  align-items: center;
+}
+.soft-nb-cols {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ios-text-tertiary);
+  padding: 0 0 6px;
+}
+.soft-nb-cols span:last-child,
+.soft-nb-rsrp { text-align: right; }
+.soft-nb-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--soft-rule);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.soft-nb-band {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--soft-accent-soft);
+  color: var(--soft-accent);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.soft-nb-pci {
+  font-weight: 600;
+  color: var(--ios-text-secondary);
+  white-space: nowrap;
+}
+.soft-nb-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--soft-track);
+  overflow: hidden;
+}
+.soft-nb-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--soft-accent);
+}
+.soft-nb-bar i.good { background: #10b981; }
+.soft-nb-bar i.warn { background: #f59e0b; }
+.soft-nb-bar i.bad { background: #ef4444; }
+.soft-nb-rsrp {
+  font-weight: 700;
+  color: var(--ios-text);
+  white-space: nowrap;
+}
+
+/* AT Command Grouped Preset Picker */
+.soft-at-preset-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--soft-accent);
+  background: var(--soft-accent-soft);
+  color: var(--soft-accent);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.soft-at-preset-panel {
+  margin: 0 0 12px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--ios-bg);
+  max-height: 220px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.soft-at-group {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ios-text-secondary);
+  margin: 8px 4px 5px;
+  letter-spacing: 0.03em;
+}
+.soft-at-group:first-child { margin-top: 2px; }
+.soft-at-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--ios-card-bg);
+  overflow: hidden;
+}
+.soft-at-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--soft-rule);
+  background: transparent;
+  padding: 9px 11px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ios-text);
+}
+.soft-at-item:last-child { border-bottom: 0; }
+.soft-at-item:active { background: var(--soft-accent-soft); }
+.soft-at-item code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--soft-accent);
+  white-space: nowrap;
+}
+.soft-at-item span {
+  font-size: 11.5px;
+  color: var(--ios-text-secondary);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Wi-Fi Tri-Band Colored Badges in #air6WifiNetworks */
+#air6WifiNetworks .air6-card[data-wifi-band] > p:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+#air6WifiNetworks .air6-card[data-wifi-band] > p:first-child::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  flex: none;
+}
+#air6WifiNetworks .air6-card[data-wifi-band="24g"] > p:first-child::before {
+  content: '2.4G';
+  background: rgba(20, 184, 166, 0.16);
+  color: #0f766e;
+}
+#air6WifiNetworks .air6-card[data-wifi-band="5g"] > p:first-child::before {
+  content: '5G';
+  background: rgba(99, 102, 241, 0.16);
+  color: #4f46e5;
+}
+#air6WifiNetworks .air6-card[data-wifi-band="6g"] > p:first-child::before {
+  content: '6G';
+  background: rgba(139, 92, 246, 0.18);
+  color: #7c3aed;
+}
+html[data-theme=dark] #air6WifiNetworks .air6-card[data-wifi-band="24g"] > p:first-child::before { color: #5eead4; }
+html[data-theme=dark] #air6WifiNetworks .air6-card[data-wifi-band="5g"] > p:first-child::before { color: #a5b4fc; }
+html[data-theme=dark] #air6WifiNetworks .air6-card[data-wifi-band="6g"] > p:first-child::before { color: #c4b5fd; }
+
+/* ZLT SIM / eSIM Management Section Styles */
+.zlt-esim-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--ios-bg);
+}
+.zlt-esim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.zlt-esim-head strong { font-size: 13px; color: var(--ios-text); }
+.zlt-esim-kv {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 12px;
+  border-top: 1px solid var(--soft-rule);
+}
+.zlt-esim-kv span { color: var(--ios-text-secondary); flex: none; }
+.zlt-esim-kv code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--ios-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zlt-esim-mini-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#zltModal .zlt-esim-mini-actions button {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--ios-card-bg);
+  color: var(--soft-accent);
+  border: 1px solid var(--soft-rule);
+}
+.zlt-esim-profile {
+  padding: 10px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: var(--ios-card-bg);
+  border: 1px solid var(--soft-rule);
+}
+.zlt-esim-profile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.zlt-esim-profile-meta {
+  font-size: 11.5px;
+  color: var(--ios-text-secondary);
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
+}
+#zltModal button.zlt-danger-btn {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 42px;
+  font-weight: 700;
+  background: var(--soft-bad-bg);
+  color: var(--soft-bad-fg);
+}
+.zlt-esim-btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.zlt-esim-btn-row button { flex: 1; min-height: 42px; font-weight: 600; }
+
+/* Respect reduced motion for new animations */
+@media (prefers-reduced-motion: reduce) {
+  .soft-refresh-btn.spinning svg,
+  .soft-flow-bar i {
+    animation: none !important;
+    transition: none !important;
+  }
+}

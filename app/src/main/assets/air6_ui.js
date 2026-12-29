@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   const el=id=>document.getElementById(id),send=(action,data)=>sendToScriptable(action,data);
-  let active=false,busy=false,systemDescription='--';
+  let active=false,isZlt=false,busy=false,systemDescription='--';
   const originalLabels=new Map();
   const systemRows=[],systemRowById=new Map();
   const cardStyleRow=el('cardStyleRow'),cardStyleParent=cardStyleRow?.parentNode,cardStyleNext=cardStyleRow?.nextSibling,boardLogRow=el('boardLogRow');
@@ -166,8 +166,16 @@
   const accepts=result=>result?.requestId?result.requestId===currentRequestId:!panel.classList.contains('active');
   function dispatchPanel(action,data){currentPanelAction=action;currentRequestId='air6-ui-'+(++requestSequence);send(action,Object.assign({},['cfun','usb','imei','rf','smsconfig','scheduler','failover'].includes(currentSection)?{kind:currentSection}:{},action==='air6ReadControls'?{section:currentSection}:{},currentSection==='scheduler'&&action==='air6ExtraRead'?{withOptions:window.__air6Automation?.withOptions()}: {},data,{requestId:currentRequestId}));}
   const readAction=section=>({wifi:'air6WifiLoad',clients:'air6Clients',wan:'wanInfo',cfun:'air6AdvancedRead',usb:'air6AdvancedRead',imei:'air6AdvancedRead',rf:'air6ExtraRead',smsconfig:'air6ExtraRead',scheduler:'air6ExtraRead',failover:'air6ExtraRead'}[section]||'air6ReadControls');
-  const ratLabels={'1':'仅 3G','3':'仅 4G','15':'仅 5G','19':'4G + 5G','21':'自动（3G/4G/5G）'};
-  const ratSummary=rat=>String(rat)==='21'?'自动':ratLabels[rat];
+  const ratLabels={'1':'仅 3G','3':'仅 4G','15':'仅 5G','19':'4G + 5G','21':'自动（3G/4G/5G）','1F':'自动（5G/4G/3G/2G）','1E':'自动（5G/4G/3G）','1C':'5G SA+NSA / 4G','14':'5G SA / 4G','10':'仅 5G SA','C':'仅 5G NSA','4':'仅 4G','2':'仅 3G'};
+  const ratSummary=rat=>['21','1F','1E'].includes(String(rat))?'自动':ratLabels[rat];
+  function syncRatOptions(options){
+    const select=el('air6Rat');if(!select)return;
+    const list=Array.isArray(options)&&options.length?options:[{value:'21',label:'自动（3G / 4G / 5G）'},{value:'19',label:'4G + 5G'},{value:'15',label:'仅 5G'},{value:'3',label:'仅 4G'},{value:'1',label:'仅 3G'}];
+    const sig=list.map(o=>o.value+':'+o.label).join('|');if(select.dataset.sig===sig)return;
+    const prev=select.value;select.textContent='';
+    for(const item of list){const opt=document.createElement('option');opt.value=item.value;opt.textContent=item.label;select.appendChild(opt);}
+    select.dataset.sig=sig;if(prev&&list.some(o=>o.value===prev))select.value=prev;
+  }
   const refreshNet=window.refreshNetSettingText;
   window.refreshNetSettingText=function(...args){if(active){el('netSettingText').textContent=controlSummaryState?.errors?.rat?'读取失败':controlSummaryState?.loading?'读取中…':ratSummary(controlSummaryState?.rat??controlState?.rat)||'待读取';return;}return refreshNet?.apply(this,args);};
   const unavailable=new Map();
@@ -178,7 +186,8 @@
     // or cmodem pages. Keep fields that the Web UI does expose (model,
     // firmware, kernel, modem/IMEI/baseband and WAN).
     const missingAir6Info=['setPhone','setSn','setImsi','setMac'].map(id=>el(id)?.closest('.ios-row'));
-    const rows=[document.querySelector('#page-settings [onclick="openWebLoginModal()"]'),...missingAir6Info,...ids.map(el),...selectors.map(q=>document.querySelector('#page-control '+q)),...['caSwitch','ledToggleSwitch'].map(id=>el(id)?.closest('.ios-row'))].filter(Boolean);
+    const hiddenIdentity=isZlt?[]:missingAir6Info;
+    const rows=[document.querySelector('#page-settings [onclick="openWebLoginModal()"]'),...hiddenIdentity,...ids.map(el),...selectors.map(q=>document.querySelector('#page-control '+q)),...['caSwitch','ledToggleSwitch'].map(id=>el(id)?.closest('.ios-row'))].filter(Boolean);
     for(const row of rows){
       if(!unavailable.has(row)){
         const right=row.querySelector('.row-right')||row,note=document.createElement('span');note.className='air6-note';note.textContent='暂未适配';right.appendChild(note);
@@ -253,7 +262,7 @@
       const identity=document.createElement('p');identity.className='air6-cell-identity';identity.textContent='PCI '+c.pci+' · 频点 '+c.earfcn;row.appendChild(identity);
       const metrics=document.createElement('div');metrics.className='air6-cell-metrics';
       for(const [key,label,unit]of [['rsrp','RSRP','dBm'],['rsrq','RSRQ','dB'],['sinr','SINR','dB']]){const metric=document.createElement('div'),name=document.createElement('span'),value=document.createElement('strong');name.textContent=label;const v=c[key];value.textContent=v!==null&&v!==undefined&&v!==''&&v!=='--'?v+' '+unit:'未上报';metric.appendChild(name);metric.appendChild(value);metrics.appendChild(metric);}row.appendChild(metrics);
-      const actions=document.createElement('div');actions.className='air6-cell-buttons';const lock=document.createElement('button');lock.textContent='锁定';lock.onclick=()=>{el('air6CellRat').value=c.rat;el('air6Arfcn').value=c.earfcn;el('air6Pci').value=c.pci;dirty=true;run('air6SetCell',{rat:c.rat,arfcn:c.earfcn,pci:c.pci},'锁定此小区可能短暂断网，确定继续？');};
+      const actions=document.createElement('div');actions.className='air6-cell-buttons';const lock=document.createElement('button');lock.textContent='锁定';lock.onclick=()=>{el('air6CellRat').value=c.rat;el('air6Arfcn').value=c.earfcn;el('air6Pci').value=c.pci;dirty=true;run('air6SetCell',{rat:c.rat,arfcn:c.earfcn,pci:c.pci,band:c.band&&c.band!=='--'?String(c.band).replace(/[BN]/gi,''):''},'锁定此小区可能短暂断网，确定继续？');};
       const add=document.createElement('button');add.dataset.cellLine=c.rat.toUpperCase()+','+c.earfcn+','+c.pci;add.textContent='添加';add.onclick=()=>addCellDraft(c);actions.appendChild(lock);actions.appendChild(add);row.appendChild(actions);box.appendChild(row);
     }
     if(!rows.length)box.textContent='暂无小区数据';
@@ -294,11 +303,13 @@
     if(!active||!accepts(data))return;loaded=true;
     if(data.section==='rat'||data.section==='band'){
       controlState=Object.assign({},controlState,data);const errors=Object.assign({},controlSummaryState?.errors);delete errors.rat;if(data.bands)delete errors.bands;controlSummaryState=Object.assign({},controlSummaryState,data,{loading:false,errors});
+      if(data.ratOptions)syncRatOptions(data.ratOptions);
       if(!dirty){el('air6Rat').value=data.rat;if(data.bands){el('air6Lte').value=data.bands.current_lte_band||'';el('air6Nr').value=data.bands.current_nr_band||'';}}
       el('air6RatCurrent').textContent='当前制式：'+(ratLabels[data.rat]||'未知');
       if(data.bands){chips('lte',data.bands.support_lte_band);chips('nr',data.bands.support_nr_band);}
       window.air6ControlSummary(controlSummaryState);setBusy(false);el('air6Result').textContent='已读取设备当前配置';return;
     }
+    if(data.ratOptions)syncRatOptions(data.ratOptions);
     controlState=data;controlSummaryState=data;const b=data.bands||{},s=data.single||{},m=data.multiple||{};
     if(!dirty){el('air6Rat').value=data.rat;el('air6Lte').value=b.current_lte_band||'';el('air6Nr').value=b.current_nr_band||'';el('air6CellRat').value=Number(s.act)===11?'nr':'lte';el('air6Arfcn').value=Number(s.lock_mode)>0?s.arfcn??'':'';el('air6Pci').value=Number(s.lock_mode)>0?s.pci??'':'';}
 
@@ -406,8 +417,9 @@
     el('air6Result').textContent=result.ok?'已读取 '+(result.rows||[]).length+' 台租约设备':result.message||'读取失败';if(!result.ok)return;
     const note=document.createElement('p');note.className='air6-hint';note.textContent='按设备合并 IPv4 / IPv6 地址；租约不代表实时在线。';box.appendChild(note);
     for(const device of result.rows||[]){
-      const row=document.createElement('div');row.className='air6-client-row';const head=document.createElement('div');head.className='air6-client-head';const name=document.createElement('strong');name.textContent=device.name||'未命名设备';const badge=document.createElement('span');badge.textContent='DHCP';head.appendChild(name);head.appendChild(badge);row.appendChild(head);
-      for(const [label,values]of [['IPv4',device.ipv4||[]],['IPv6',device.ipv6||[]],['MAC',device.mac?[device.mac]:[]]])if(values.length){const line=document.createElement('div');line.className='air6-client-detail';const key=document.createElement('span'),value=document.createElement('span');key.textContent=label;value.textContent=values.join('\n');line.appendChild(key);line.appendChild(value);row.appendChild(line);}box.appendChild(row);
+      const row=document.createElement('div');row.className='air6-client-row';const head=document.createElement('div');head.className='air6-client-head';const name=document.createElement('strong');name.textContent=device.name||'未命名设备';const badge=document.createElement('span');badge.textContent=device.link||'DHCP';head.appendChild(name);head.appendChild(badge);row.appendChild(head);
+      const extras=[];if(device.rssi)extras.push(['信号',device.rssi+' dBm']);if(device.txrate||device.rxrate)extras.push(['速率','↑'+(device.txrate||'--')+' / ↓'+(device.rxrate||'--')+' Mbps']);
+      for(const [label,values]of [['IPv4',device.ipv4||[]],['IPv6',device.ipv6||[]],['MAC',device.mac?[device.mac]:[]],...extras.map(([k,v])=>[k,[v]])])if(values.length){const line=document.createElement('div');line.className='air6-client-detail';const key=document.createElement('span'),value=document.createElement('span');key.textContent=label;value.textContent=values.join('\n');line.appendChild(key);line.appendChild(value);row.appendChild(line);}box.appendChild(row);
     }
     if(!result.rows?.length){const empty=document.createElement('p');empty.className='air6-hint';empty.textContent='暂无 DHCP 租约设备';box.appendChild(empty);}
   };
@@ -511,15 +523,33 @@
   const applyCards=window.applyHomeCards;
   window.applyHomeCards=function(...args){const result=applyCards?.apply(this,args);renderAir6Ca();return result;};
   const bytes=value=>{const n=Number(value);if(value==null||!Number.isFinite(n)||n<0)return '--';if(n<1000)return n.toFixed(0)+' B';if(n<1e6)return (n/1e3).toFixed(2)+' KB';if(n<1e9)return (n/1e6).toFixed(2)+' MB';if(n<1e12)return (n/1e9).toFixed(2)+' GB';return (n/1e12).toFixed(2)+' TB';};
+  const formatMb=value=>{const n=Number(value);if(value==null||!Number.isFinite(n)||n<0)return '--';if(n<1024)return n.toFixed(1)+' MB';if(n<1048576)return (n/1024).toFixed(2)+' GB';return (n/1048576).toFixed(2)+' TB';};
   window.updateData=data=>{
     if(active&&data?.deviceOnline)overviewSignal={rsrp:data.rsrp,rsrq:data.rsrq,sinr:data.sinr,rssi:data.rssi};
     update(data);if(active&&data?.carriers)renderAir6Ca();
     if(active&&data?.deviceOnline){
-      systemDescription=data.air6FirmwareFull||data.swVersion||'--';for(const id of ['air6Kernel','air6Baseband','air6Module']){const value=String(data[id]||'--');el(id).textContent=id==='air6Kernel'&&value!=='--'&&!/^Linux\b/i.test(value)?'Linux '+value:value;}
-      const ota=data.air6Ota||{},current=String(ota.current_version||'');if(current){el('setSwVersion').textContent=current;el('setSwVersion').title=current;}if(Object.keys(ota).length)renderOta(ota,activePageId==='settings');
+      if(isZlt&&data.zltMeta){
+        el('air6Kernel').textContent=data.zltMeta.hwVersion||'--';
+        el('air6Module').textContent=data.zltMeta.buildDate||'--';
+        el('air6Baseband').textContent=data.zltMeta.moduleSn||'--';
+        if(data.zltMeta.fwVersion&&data.zltMeta.fwVersion!=='--'){el('setSwVersion').textContent=data.zltMeta.fwVersion;el('setSwVersion').title=data.zltMeta.fwVersion;}
+      }else{
+        systemDescription=data.air6FirmwareFull||data.swVersion||'--';for(const id of ['air6Kernel','air6Baseband','air6Module']){const value=String(data[id]||'--');el(id).textContent=id==='air6Kernel'&&value!=='--'&&!/^Linux\b/i.test(value)?'Linux '+value:value;}
+        const ota=data.air6Ota||{},current=String(ota.current_version||'');if(current){el('setSwVersion').textContent=current;el('setSwVersion').title=current;}if(Object.keys(ota).length)renderOta(ota,activePageId==='settings');
+      }
     }
     if(active&&data&&Object.prototype.hasOwnProperty.call(data,'downSpeed')&&(data.downSpeed===null||data.upSpeed===null)){
       try{_spLastRaw.down=data.downSpeed;_spLastRaw.up=data.upSpeed;_spRender(null,null);}catch(_){}
+    }
+    if(isZlt&&data?.zltTraffic){
+      const zt=data.zltTraffic;
+      el('totalTraffic').textContent=zt.valid?formatMb(zt.totalMb):'--';
+      el('rxToday').textContent=formatMb(zt.dlMb);el('txToday').textContent=formatMb(zt.ulMb);
+      const sum=(Number(zt.dlMb)||0)+(Number(zt.ulMb)||0),pct=zt.valid&&sum>0?Math.round((Number(zt.dlMb)||0)/sum*100):null;
+      el('rxPercent').textContent=pct===null?'--':pct+'%';el('txPercent').textContent=pct===null?'--':(100-pct)+'%';
+      el('progressDl').style.width=(pct??50)+'%';el('progressUl').style.width=(pct===null?50:100-pct)+'%';
+      el('todayTotalText').textContent=zt.dayMb!=null?formatMb(zt.dayMb):'--';
+      return;
     }
     if(!active||!data?.air6Traffic)return;
     const t=data.air6Traffic,valid=t.total_rx!==undefined&&t.total_tx!==undefined;
@@ -534,31 +564,36 @@
     const today=daily.find(v=>String(v.date)===key);el('todayTotalText').textContent=today?bytes(Number(today.rx)+Number(today.tx)):'--';
   };
   window.lanDeviceType=type=>{
-    active=type==='air6';globalSnapshot={};window.__air6Automation?.reset();overviewSignal=null;document.body.dataset.lanDevice=active?'air6':'fh';otaClose();otaConfirmClose();otaState={};otaPrompted='';otaBusy=false;otaError='';otaCheckedAt=0;otaEntry.style.display='none';setOtaBadge(false);close();loaded=false;dirty=false;controlState=null;controlSummaryState=null;setBusy(false);markUnavailable(active);if(active)for(const id of ['lockedBandText','lockedCellText','netSettingText'])el(id).textContent='待读取';
+    isZlt=type==='zlt';active=type==='air6'||isZlt;globalSnapshot={};window.__air6Automation?.reset();overviewSignal=null;document.body.dataset.lanDevice=active?'air6':'fh';document.body.dataset.lanFamily=isZlt?'zlt':active?'air6':'fh';otaClose();otaConfirmClose();otaState={};otaPrompted='';otaBusy=false;otaError='';otaCheckedAt=0;otaEntry.style.display='none';setOtaBadge(false);close();loaded=false;dirty=false;controlState=null;controlSummaryState=null;setBusy(false);markUnavailable(active);if(active)for(const id of ['lockedBandText','lockedCellText','netSettingText'])el(id).textContent='待读取';
+    if(!isZlt)syncRatOptions(null);
     window.__lanAir6Layout?.(active);
     arrangeControlRows(active);
     if(homeCardsSeen&&!homeCardsConfigured)applyHomeCards({header:active?'pro':'basic'});
+    const sysLabels=isZlt?{air6Kernel:'硬件版本',air6Module:'构建日期',air6Baseband:'模组 SN'}:{air6Kernel:'系统内核',air6Module:'模组型号',air6Baseband:'模组基带版本'};
+    for(const [id,label] of Object.entries(sysLabels)){const row=systemRowById.get(id);const title=row?.querySelector('.row-main-title');if(title)title.textContent=label;}
     for(const row of systemRows)row.style.display=active?'':'none';
     arrangeSystemRows(active);
+    const otaTitle=otaOverlay.querySelector('.air6-modal-head strong');if(otaTitle)otaTitle.textContent=isZlt?'ZLT 固件版本':'Air6 在线升级';
     if(firmwareRow){
       if(active){firmwareRow.removeAttribute('onclick');firmwareRow.onclick=()=>window.openAir6Ota();firmwareRow.classList.add('clickable','air6-ota-version-row');firmwareRow.style.cursor='pointer';firmwareRow.querySelector('.row-title')?.appendChild(firmwareBadge);}
       else{firmwareRow.onclick=null;if(firmwareRowAction)firmwareRow.setAttribute('onclick',firmwareRowAction);firmwareRow.classList.toggle('clickable',!!firmwareRowClickable);firmwareRow.classList.remove('air6-ota-version-row');firmwareRow.style.cursor='';if(firmwareBadge&&firmwareBadgeParent)firmwareBadgeParent.insertBefore(firmwareBadge,firmwareBadgeNext&&firmwareBadgeNext.parentNode===firmwareBadgeParent?firmwareBadgeNext:null);}
       const chevron=firmwareRow.querySelector('.chevron,.row-chevron');if(!active&&firmwareBadge){firmwareBadge.textContent=firmwareBadgeText;firmwareBadge.classList.remove('air6-ota-row-badge');firmwareBadge.style.display='';}if(chevron)chevron.style.display='';
     }
-    for(const row of advancedRows)row.style.display=active?'':'none';
+    const zltHideRows=new Set(['air6AdvancedRow_usb','air6AdvancedRow_imei','air6AdvancedRow_rf','air6AdvancedRow_scheduler','air6AdvancedRow_failover']);
+    for(const row of advancedRows)row.style.display=active&&!(isZlt&&zltHideRows.has(row.id))?'':'none';
     for(const kind of ['cfun','usb','imei']){el('air6AdvancedStatus_'+kind).textContent='点击查看';el('air6AdvancedCurrent_'+kind).textContent='待读取';}el('air6Imei').value='';
-    if(firmwareTitle)firmwareTitle.textContent=active?'系统与基带信息':firmwareTitleText;
+    if(firmwareTitle)firmwareTitle.textContent=active?(isZlt?'ZLT 设备信息':'系统与基带信息'):firmwareTitleText;
     const wifiSubtitle=el('wifiSettingRow')?.querySelector('.row-sub-title');if(wifiSubtitle){if(!wifiSubtitle.dataset.fhText)wifiSubtitle.dataset.fhText=wifiSubtitle.textContent;wifiSubtitle.textContent=active?'无线网络名称、密码与开关':wifiSubtitle.dataset.fhText;}
-    if(active){const row=document.querySelector('#page-control [onclick="openClientsModal()"] .row-sub-title');if(row){if(!row.dataset.fhText)row.dataset.fhText=row.textContent;row.textContent='查看 DHCP 租约与地址';}}else{const row=document.querySelector('#page-control [onclick="openClientsModal()"] .row-sub-title');if(row?.dataset.fhText)row.textContent=row.dataset.fhText;}
+    if(active){const row=document.querySelector('#page-control [onclick="openClientsModal()"] .row-sub-title');if(row){if(!row.dataset.fhText)row.dataset.fhText=row.textContent;row.textContent=isZlt?'查看已连设备、频段与速率':'查看 DHCP 租约与地址';}}else{const row=document.querySelector('#page-control [onclick="openClientsModal()"] .row-sub-title');if(row?.dataset.fhText)row.textContent=row.dataset.fhText;}
     smsWriting=false;pendingSmsSend=null;if(active)restoreCellDraft();
     // Clear shared topology/speed caches when switching between protocol families.
     try{_lastTopoVals={};cachedClients=[];_spLastRaw={down:null,up:null};}catch(_){}
-    if(active){
+    if(active&&!isZlt){
       const labels={'本月流量':'累计流量','本月下载':'累计下载','本月上传':'累计上传'};
       for(const node of document.querySelectorAll('#page-overview *'))for(const text of node.childNodes){
         if(text.nodeType===3&&labels[text.textContent.trim()]){originalLabels.set(text,text.textContent);text.textContent=labels[text.textContent.trim()];}
       }
     }else{for(const [node,text] of originalLabels)node.textContent=text;originalLabels.clear();}
   };
-  const hint=document.createElement('p');hint.className='air6-hint';hint.textContent='Air6 默认地址 192.168.1.1，账号 root。';el('localTestMsg')?.parentNode.appendChild(hint);
+  const hint=document.createElement('p');hint.className='air6-hint';hint.textContent='Air6 默认 192.168.1.1；ZLT X300 GT 默认 192.168.0.1，账号 root。';el('localTestMsg')?.parentNode.appendChild(hint);
 })();

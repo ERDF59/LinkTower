@@ -1,70 +1,46 @@
-# Air6 APP
+# LinkTower
 
-SoftBank Air6 的 Android 管理客户端，适配 OpenWrt / LuCI cmodem。当前版本 **1.4.3-local-52**。
+**LinkTower** is a zero-WebView native Android 5G-A CPE console powered by a **Rust JNI core** (`linktower-core` → `liblinktower_core.so`) and **Kotlin Jetpack Compose** (Material 3 × Soft-OS).
 
-连接设备网络，填写管理地址、账号和密码即可使用。默认地址通常是 `192.168.1.1`，账号通常是 `root`。账号和密码加密保存在手机本地，无需注册云端账号。
+## Supported Devices
 
-## 功能
+- **ZLT X300 GT** (`/cgi-bin/http.cgi` JSON UUID protocol): 5G-A/4G telemetry, multi-CC CA, 128-bit hex band locking, cell scan & lock, antenna modes, tri-band Wi-Fi 7 (2.4G/5G/6G), clients, SMS + OTP extraction + read sync, SIM/eSIM management, network config (APN/DHCP/DNS/IP passthrough/UPnP/DMZ/remote ports), Ping diagnostics, scheduled reboot, AT console, and FOTA checks.
+- **SoftBank Air6** (OpenWrt / LuCI `cmodem` + `/ubus/`): Real-time RF telemetry (including `PUSCH`/`PUCCH` TX power, `MIMO`/`MCS`/`QAM`, `CQI`), daily & monthly traffic, **carrier aggregation switches (`LTE CA` / `NR CA`) and 5G DL/UL carrier count limits**, **per-band Primary/Secondary (`P/S`) role permissions**, band/cell/multi-cell locking, CFUN modes, auto-failover protection, RF power (with per-device local persistence), scheduler cron tasks, USB mode, IMEI management, SMS storage/forwarding/ServerChan/SMTP/auto-cleanup, Wi-Fi, DHCP/DHCPv6 leases, AT console, and OTA checks.
+- **FiberHome CPE** (`upstream_local.js` protocol with pure-Rust AES-128-CBC): Multi-line auto-probing, RF telemetry + XML node merge (CPU/RAM/uptime/firmware/traffic/hardware IDs), Wi-Fi read/write, LAN devices, SMS read/send/mark-read, and reboot.
 
-- 查看信号、载波、小区、网速、流量、CPU、内存、温度和设备版本。
-- 设置网络模式、频段、小区锁定和 Wi-Fi。
-- 短信会话、收发、复制、删除，以及转发和存储设置。
-- 编辑定时任务，设置锁频或小区断网后的自动回退。
-- 查看 WAN、DHCP 租约，检查和管理设备固件 OTA。
+## Architecture
 
-前台按设置的 **3 / 5 / 8 秒**刷新，实时网速每 **1 秒**采样。短信自动刷新默认开启，后台暂停，无操作不降频。慢请求不会重复堆积；正在编辑的内容不会被刷新覆盖。
-
-不同固件支持的接口可能不同，详见 [Air6 适配说明](docs/AIR6_ADAPTATION.md)。
-
-## 本次更新
-
-修复“当前已是最新版本”时仍显示“可用更新”的问题。现在只有发现新固件才显示卡片和红点；平时可以点“我的 → 系统版本”进入更新页面。
-
-[更新说明](docs/SOURCE.md) · [本版验证记录](docs/VERIFICATION-local-52.md)
-
-## 构建
-
-环境：JDK 17 或 21、Android SDK Platform 37.0、Build Tools 35.0.0、NDK 28.2.13676358。
-
-使用 Android Studio 打开项目并设置 SDK 路径，或通过 `ANDROID_HOME` 指定 SDK。Windows 命令：
-
-```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
-```
-
-首次构建需要下载依赖。调试 APK 位于 `app/build/outputs/apk/debug/`，包名为 `com.fhcpeboard.android.debug`。
-
-JavaScript 测试需要 Node.js 22 或更新版本：
-
-```powershell
-npm ci --prefix tools
-node --test --test-timeout=10000 tests/lan*.test.cjs
-```
-
-正式版包名为 `com.fhcpeboard.android`，构建命令为 `.\gradlew.bat assembleRelease`。签名配置从 `FHCPE_KEYSTORE_PROPS` 指向的文件读取，默认位置是项目上一级的 `release-signing/keystore.properties`：
-
-```properties
-storeFile=D:/signing/release.jks
-storePassword=你的密钥库密码
-keyAlias=release
-keyPassword=你的密钥密码
-```
-
-没有签名配置时生成未签名包。覆盖安装必须使用原来的签名；仓库不包含签名文件、APK、设备密码或本机 SDK。
-
-## 目录
-
-| 目录 | 内容 |
+| Path | Description |
 | --- | --- |
-| `app/src/main/java` | Android 容器、网络请求、WebView 桥接和本地存储 |
-| `app/src/main/assets` | 页面、设备接口、短信和刷新逻辑 |
-| `app/src/main/cpp` | 短信 PDU 解码 |
-| `tests` | 接口、页面和刷新测试 |
-| `tools` | 资源处理、预览及固定的上游测试基线 |
-| `docs` | 适配和验证记录 |
+| `rust-core/` | Pure-Rust device engines, protocol crypto, SMS/PDU parsing, and JNI bridge |
+| `linktower/` | Native Jetpack Compose Android app (`com.linktower.cpe`, Material 3, adaptive light/dark/dynamic themes) |
+| `app/` | Legacy WebView module (kept intact for reference) |
+| `.github/workflows/build-release.yml` | Automated CI/CD for Android APK (and iOS IPA when `ios/` project is present) |
 
-## 来源
+## Local Build
 
-导入版本和文件校验值保存在 `docs/upstream-*-manifest.json` 中。
+Requirements: JDK 21, Rust stable with Android targets (`aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android`), Android SDK Platform 37, and NDK `28.2.13676358`.
 
-上游未声明许可证，本仓库也暂未添加许可证；需要复用或再分发相关代码时，请先确认原作者的授权。
+```powershell
+# 1. Run Rust unit tests
+cd rust-core
+cargo test --lib
+
+# 2. Cross-compile Rust core (requires NDK linker config or cargo-ndk)
+cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -t x86 -o ..\linktower\src\main\jniLibs build --release
+
+# 3. Build & lint Android app
+cd ..
+.\gradlew.bat :linktower:assembleDebug :linktower:lintDebug
+```
+
+## Automated Releases (GitHub Actions)
+
+`.github/workflows/build-release.yml` runs automatically on pushes to `main`, `v*` tags, pull requests, and manual dispatches:
+
+- **Android APK**: Tests `rust-core`, builds all 4 ABIs via `cargo-ndk`, compiles debug and release APKs, uploads workflow artifacts, and attaches APKs to GitHub Releases on `main` (rolling `latest` pre-release) and `v*` tags. Add optional repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` for signed release APKs.
+- **iOS IPA**: Automatically runs on `macos-15` once an iOS Xcode project exists at `ios/LinkTower.xcodeproj` (or `ios/project.yml` for XcodeGen), cross-compiling `rust-core` for `aarch64-apple-ios` and packaging `LinkTower-unsigned.ipa`.
+
+## Privacy & Security
+
+Credentials are encrypted locally on-device with Android Keystore AES-256-GCM. No passwords, IMEI/IMSI/ICCID, private keys, or APKs are committed to this repository.

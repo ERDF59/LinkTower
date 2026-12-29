@@ -30,6 +30,19 @@ class BoardJsInterface(private val host: MainActivity) {
     }
 
     @JavascriptInterface
+    fun haptic(kind: String) {
+        host.performHaptic(kind)
+    }
+
+    @JavascriptInterface
+    fun setSystemBarTheme(dark: Boolean) {
+        host.applySystemBarTheme(dark)
+    }
+
+    @JavascriptInterface
+    fun dynamicPalette(): String = host.exportDynamicPaletteJson()
+
+    @JavascriptInterface
     fun postMessage(json: String) {
         // Messages can contain the local administrator password; never log payloads.
         host.forwardPageMessage(json)

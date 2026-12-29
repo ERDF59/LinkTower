@@ -1,0 +1,2 @@
+-keep class com.linktower.cpe.core.LinkTowerNative { *; }
+-keep class com.linktower.cpe.core.OkHttpTransport { *; }

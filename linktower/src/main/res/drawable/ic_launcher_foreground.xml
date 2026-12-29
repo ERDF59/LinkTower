@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Glowing cyan-indigo 5G halo ring above tower -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,30 C34,24.5 43,21 54,21 C65,21 74,24.5 74,30 C74,35.5 65,39 54,39 C43,39 34,35.5 34,30 Z"
+        android:strokeWidth="3.2">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="74"
+                android:endY="30"
+                android:startX="34"
+                android:startY="30"
+                android:type="linear">
+                <item android:color="#38BDF8" android:offset="0" />
+                <item android:color="#818CF8" android:offset="0.55" />
+                <item android:color="#22D3EE" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft bottom shadow under cylinder -->
+    <path
+        android:fillColor="#020617"
+        android:fillAlpha="0.55"
+        android:pathData="M38,83 C38,86 45,88.5 54,88.5 C63,88.5 70,86 70,83 C70,80.5 63,79 54,79 C45,79 38,80.5 38,83 Z" />
+    <!-- Matte-white cylindrical 5G CPE tower body -->
+    <path
+        android:pathData="M39,45 C39,40.5 45.7,37.5 54,37.5 C62.3,37.5 69,40.5 69,45 L69,77.5 C69,82 62.3,85 54,85 C45.7,85 39,82 39,77.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="69"
+                android:endY="64"
+                android:startX="39"
+                android:startY="64"
+                android:type="linear">
+                <item android:color="#F8FAFC" android:offset="0" />
+                <item android:color="#E2E8F0" android:offset="0.6" />
+                <item android:color="#CBD5E1" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Cylinder top rim -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40.5,45 C40.5,41.6 46.5,39.2 54,39.2 C61.5,39.2 67.5,41.6 67.5,45 C67.5,48.4 61.5,50.8 54,50.8 C46.5,50.8 40.5,48.4 40.5,45 Z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:fillAlpha="0.5"
+        android:pathData="M43.5,45 C43.5,42.8 48.2,41.2 54,41.2 C59.8,41.2 64.5,42.8 64.5,45 C64.5,47.2 59.8,48.8 54,48.8 C48.2,48.8 43.5,47.2 43.5,45 Z" />
+    <!-- Vertical dark LED slot -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M52.4,54 C52.4,53.1 53.1,52.4 54,52.4 C54.9,52.4 55.6,53.1 55.6,54 L55.6,71 C55.6,71.9 54.9,72.6 54,72.6 C53.1,72.6 52.4,71.9 52.4,71 Z" />
+    <!-- Subtle glowing cyan status LED dot inside slot -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M52.8,56.5 A1.2,1.2 0 1,0 55.2,56.5 A1.2,1.2 0 1,0 52.8,56.5 Z" />
+</vector>

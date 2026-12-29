@@ -5,8 +5,10 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ConnectionPool
 import okhttp3.Cookie
 import okhttp3.CookieJar
+import okhttp3.Dispatcher
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -15,9 +17,10 @@ import java.io.File
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
-import java.net.UnknownHostException
-import java.util.concurrent.TimeUnit
 import java.net.Proxy
+import java.net.UnknownHostException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 object HttpEngine {
     private const val TAG = "FHCpeBoard"
@@ -35,10 +38,10 @@ object HttpEngine {
 
     private class DeviceCookieJar : CookieJar {
         private val cookies = mutableMapOf<String, List<Cookie>>()
-        @Synchronized override fun saveFromResponse(url: HttpUrl, incoming: List<Cookie>) {
-            cookies[url.host] = ((cookies[url.host] ?: emptyList()).filter { old ->
-                incoming.none { it.name == old.name && it.path == old.path }
-            } + incoming).filter { it.expiresAt > System.currentTimeMillis() }
+        @Synchronized override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+            this.cookies[url.host] = ((this.cookies[url.host] ?: emptyList()).filter { old ->
+                cookies.none { it.name == old.name && it.path == old.path }
+            } + cookies).filter { it.expiresAt > System.currentTimeMillis() }
         }
         @Synchronized override fun loadForRequest(url: HttpUrl): List<Cookie> =
             cookies[url.host].orEmpty().filter { it.expiresAt > System.currentTimeMillis() && it.matches(url) }
@@ -49,6 +52,11 @@ object HttpEngine {
     private val client: OkHttpClient = OkHttpClient.Builder()
         .proxy(Proxy.NO_PROXY)
         .dns(deviceDns)
+        .dispatcher(Dispatcher().apply {
+            maxRequests = 32
+            maxRequestsPerHost = 12
+        })
+        .connectionPool(ConnectionPool(8, 30, TimeUnit.SECONDS))
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
@@ -58,6 +66,15 @@ object HttpEngine {
         .retryOnConnectionFailure(false)
         .cookieJar(cookieStore)
         .build()
+    private val timeoutClients = ConcurrentHashMap<Long, OkHttpClient>()
+
+    private fun clientForTimeout(timeoutMs: Long): OkHttpClient {
+        val bucket = ((timeoutMs.coerceIn(1_000L, 45_000L) + 999L) / 1_000L) * 1_000L
+        if (bucket == 45_000L) return client
+        return timeoutClients.getOrPut(bucket) {
+            client.newBuilder().callTimeout(bucket, TimeUnit.MILLISECONDS).build()
+        }
+    }
 
     data class FetchResult(val status: Int, val text: String)
 
@@ -138,7 +155,7 @@ object HttpEngine {
                 builder.method("GET", null)
             }
             val timeoutMs = opt.optLong("timeoutMs", 45_000L).coerceIn(1_000L, 45_000L)
-            val requestClient = client.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
+            val requestClient = clientForTimeout(timeoutMs)
             requestClient.newCall(builder.build()).execute().use { resp ->
                 val text = resp.body?.string() ?: ""
                 FetchResult(resp.code, text)

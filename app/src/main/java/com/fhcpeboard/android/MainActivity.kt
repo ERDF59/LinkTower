@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -45,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private var lastBoardHtml: String? = null
     private var lastHtmlSig: Int = 0
     private var lastHtmlAt: Long = 0L
+    private var boardRevealed: Boolean = false
     private val tag = "FHCpeBoard"
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val imagePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -86,6 +88,52 @@ class MainActivity : AppCompatActivity() {
     fun isDarkTheme(): Boolean {
         val mask = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         return mask == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    fun performHaptic(kind: String) {
+        mainHandler.post {
+            if (!this::board.isInitialized) return@post
+            val constant = when (kind) {
+                "tick" -> HapticFeedbackConstants.CLOCK_TICK
+                "confirm" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+                "reject" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+                else -> HapticFeedbackConstants.KEYBOARD_TAP
+            }
+            runCatching { board.performHapticFeedback(constant) }
+        }
+    }
+
+    fun applySystemBarTheme(dark: Boolean) {
+        mainHandler.post {
+            val bg = if (dark) Color.parseColor("#101218") else Color.parseColor("#F2F5FA")
+            findViewById<View>(android.R.id.content).setBackgroundColor(bg)
+            if (this::board.isInitialized) board.setBackgroundColor(bg)
+            if (this::core.isInitialized) core.setBackgroundColor(bg)
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+        }
+    }
+
+    fun exportDynamicPaletteJson(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return "{}"
+        return runCatching {
+            fun hex(resId: Int): String = String.format("#%06X", ContextCompat.getColor(this, resId) and 0xFFFFFF)
+            JSONObject(
+                mapOf(
+                    "primaryLight" to hex(android.R.color.system_accent1_600),
+                    "primaryDark" to hex(android.R.color.system_accent1_200),
+                    "primaryContainerLight" to hex(android.R.color.system_accent1_100),
+                    "primaryContainerDark" to hex(android.R.color.system_accent1_700),
+                    "secondaryContainerLight" to hex(android.R.color.system_accent2_100),
+                    "secondaryContainerDark" to hex(android.R.color.system_accent2_700),
+                    "surfaceLight" to hex(android.R.color.system_neutral1_50),
+                    "surfaceDark" to hex(android.R.color.system_neutral1_900),
+                    "surfaceContainerLight" to hex(android.R.color.system_neutral1_100),
+                    "surfaceContainerDark" to hex(android.R.color.system_neutral1_800),
+                )
+            ).toString()
+        }.getOrDefault("{}")
     }
 
     fun runOnIo(block: () -> Unit) {
@@ -242,6 +290,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupBoard() {
         setupWeb(board)
+        board.alpha = if (boardRevealed) 1f else 0f
         // The visible dashboard is fully in-memory. It needs content:// only
         // for the user-selected wallpaper and must never read local files.
         board.settings.allowContentAccess = true
@@ -271,6 +320,12 @@ class MainActivity : AppCompatActivity() {
                 if (!isBoardDocument(url)) return
                 injectBoardBridge()
                 injectSafeAreaCss()
+                if (!boardRevealed) {
+                    boardRevealed = true
+                    view.animate().alpha(1f).setDuration(180L).start()
+                } else {
+                    view.alpha = 1f
+                }
                 val id = pendingLoadId
                 if (id != null) {
                     pendingLoadId = null
@@ -323,6 +378,8 @@ class MainActivity : AppCompatActivity() {
             alpha = oldAlpha
         }
         if (isBoard) {
+            boardRevealed = true
+            replacement.alpha = 1f
             replacement.id = R.id.boardWebView
             board = replacement
             setupBoard()
@@ -503,7 +560,8 @@ class MainActivity : AppCompatActivity() {
             board.setBackgroundColor(bg)
             injectSafeAreaCss()
             val dark = isDarkTheme()
-            val themeJs = "try{var d=" + dark + ";document.documentElement.setAttribute('data-theme',d?'dark':'light');if(window.__onTheme)window.__onTheme(d);}catch(e){}"
+            val palette = JSONObject.quote(exportDynamicPaletteJson())
+            val themeJs = "try{var d=" + dark + ";document.documentElement.setAttribute('data-theme',d?'dark':'light');if(window.__applyM3Palette)window.__applyM3Palette($palette,d);if(window.__onTheme)window.__onTheme(d);}catch(e){}"
             board.evaluateJavascript(themeJs, null)
         }
         if (this::core.isInitialized) {

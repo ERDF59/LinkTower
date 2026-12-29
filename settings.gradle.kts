@@ -14,4 +14,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "FHCpeBoard"
-include(":app")
+include(":app", ":linktower")

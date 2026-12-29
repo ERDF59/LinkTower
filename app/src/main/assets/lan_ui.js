@@ -2,6 +2,30 @@
 (function(){
   'use strict';
   const el=id=>document.getElementById(id);
+  const haptic=kind=>{try{AndroidBoard?.haptic?.(kind||'tap');}catch(_){}};
+  let m3Palette={};
+  function applyM3Palette(raw,dark){
+    try{m3Palette=typeof raw==='string'?JSON.parse(raw||'{}'):(raw||{});}catch(_){m3Palette={};}
+    const isDark=dark!==undefined?!!dark:document.documentElement.getAttribute('data-theme')==='dark';
+    const r=document.documentElement.style;
+    const set=(k,v)=>{if(v)r.setProperty(k,v);else r.removeProperty(k);};
+    if(m3Palette.primaryLight&&m3Palette.primaryDark){
+      set('--m3-primary',isDark?m3Palette.primaryDark:m3Palette.primaryLight);
+      set('--m3-primary-container',isDark?m3Palette.primaryContainerDark:m3Palette.primaryContainerLight);
+      set('--m3-secondary-container',isDark?m3Palette.secondaryContainerDark:m3Palette.secondaryContainerLight);
+      set('--m3-surface',isDark?m3Palette.surfaceDark:m3Palette.surfaceLight);
+      set('--m3-surface-container',isDark?m3Palette.surfaceContainerDark:m3Palette.surfaceContainerLight);
+    }
+    try{AndroidBoard?.setSystemBarTheme?.(isDark);}catch(_){}
+  }
+  window.__applyM3Palette=applyM3Palette;
+  try{
+    const rawPalette=AndroidBoard?.dynamicPalette?.();
+    applyM3Palette(rawPalette,document.documentElement.getAttribute('data-theme')==='dark');
+    if(typeof MutationObserver==='function')new MutationObserver(()=>{
+      applyM3Palette(m3Palette,document.documentElement.getAttribute('data-theme')==='dark');
+    }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  }catch(_){}
   try{const root=document.documentElement,flavor=AndroidBoard.uiFlavor?.()||'default';if(root?.dataset)root.dataset.nativeUi=flavor;else root?.setAttribute?.('data-native-ui',flavor);}catch(_){}
   const header=el('operator')?.parentNode?.parentNode;
   let headerFitPending=false;
@@ -47,7 +71,7 @@
   window.openLocalLoginModal=()=>{profileEditorOpen=true;setBusy(false);send('lanProfileEditing',{open:true});originalOpenLogin();};
   window.closeLocalLoginModal=()=>{profileEditorOpen=false;originalCloseLogin();send('lanProfileEditing',{open:false});};
   const profileNameLabel=document.createElement('label');profileNameLabel.className='lan-profile-name';profileNameLabel.textContent='配置名称';
-  const profileNameInput=document.createElement('input');profileNameInput.id='localProfileName';profileNameInput.type='text';profileNameInput.maxLength=40;profileNameInput.placeholder='例如：家里 Air6（可选）';profileNameLabel.appendChild(profileNameInput);el('localHost').parentNode.appendChild(profileNameLabel);
+  const profileNameInput=document.createElement('input');profileNameInput.id='localProfileName';profileNameInput.type='text';profileNameInput.maxLength=40;profileNameInput.placeholder='例如：家里 X300 GT / Air6（可选）';profileNameLabel.appendChild(profileNameInput);el('localHost').parentNode.appendChild(profileNameLabel);
   const loginButton=modal.querySelector?.('[onclick="loginLocalAccount()"]');
   function syncProfileAction(){if(loginButton)loginButton.textContent=_localActiveIndex>=0?'切换登录':'保存并登录';}
   function setBusy(value){busy=value;for(const b of modal.querySelectorAll('button,input'))b.disabled=value;}
@@ -209,13 +233,13 @@
     if(state.connected!==undefined)connected=!!state.connected;
     if(state.open&&!modal.classList.contains('active'))openLocalLoginModal();
     if(state.busy!==undefined)setBusy(!!state.busy);
-    if(state.error)saveOnlyPending=false;
+    if(state.error){saveOnlyPending=false;haptic('reject');}
     if(state.message){el('localTestMsg').textContent=state.message;el('localTestMsg').style.color=state.error?'var(--ios-danger)':'var(--ios-text-secondary)';}
-    if(state.success)closeLocalLoginModal();
+    if(state.success){haptic('confirm');closeLocalLoginModal();}
   };
   window.setAcLocalState=result=>{
     const state=typeof result==='string'?result:result.status,name=typeof result==='object'?result.name:'';
-    const badge=el('acStatusBadge');if(badge){badge.textContent=state==='ok'?'设备已连接'+(name?' · '+name:''):state==='verifying'?'正在登录':'设备未连接';badge.style.color=state==='ok'?'var(--ios-success)':'var(--ios-text-secondary)';}
+    const badge=el('acStatusBadge');if(badge){badge.textContent=state==='ok'?'已连接'+(name?' · '+name:''):state==='verifying'?'登录中…':'未连接';badge.style.color='';badge.dataset.state=state||'idle';}
   };
   // The upstream callback only finalizes "pending" writes after its native
   // helper reports phase=done. Android's local XML writer returns {ok:true},
@@ -283,7 +307,7 @@
   window.setAutoRefreshSec=setAutoRefreshSec;
   window.openAutoRefreshSheet=()=>{_mAdd('autoRefresh');markAutoRefresh();const panel=el('arSheetCard');sheet.classList.add('active');sheet.style.visibility='visible';if(panel){panel.style.transform='scale(1)';panel.style.opacity='1';}};
   window.closeAutoRefreshSheet=()=>{_mDel('autoRefresh');const panel=el('arSheetCard');if(panel){panel.style.transform='scale(.9)';panel.style.opacity='0';}sheet.classList.remove('active');sheet.style.visibility='hidden';};
-  window.pickAutoRefresh=sec=>{setAutoRefreshSec(sec);const a=_localAccounts[_localActiveIndex];if(a){a.refreshSec=autoRefreshSec;send('lanAutoRefresh',{id:a.id,sec:autoRefreshSec});}setTimeout(closeAutoRefreshSheet,180);};
+  window.pickAutoRefresh=sec=>{haptic('tick');setAutoRefreshSec(sec);const a=_localAccounts[_localActiveIndex];if(a){a.refreshSec=autoRefreshSec;send('lanAutoRefresh',{id:a.id,sec:autoRefreshSec});}setTimeout(closeAutoRefreshSheet,180);};
   function syncAutoRefresh(){const a=_localAccounts[_localActiveIndex]||{};setAutoRefreshSec(a.refreshSec??(a.refresh===false?0:5));}
   setAutoRefreshSec(5);
   const pendingOptions=new Map();
@@ -355,6 +379,7 @@
   }
   window.showPage=page=>{
     const previous=activePageId,changed=previous!==page;
+    if(changed)haptic('tap');
     if(changed&&previous!=='sms')scrollPositions.set(previous,window.scrollY||0);
     if(changed&&page==='sms'){
       // CSS snapshots the previous frame in place. Keep it over the incoming

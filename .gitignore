@@ -23,3 +23,8 @@ keystore.properties
 /tests/legacy/
 /tools/protocol.cjs
 /tools/derive-lan-assets.cjs
+/linktower/build/
+/rust-core/target/
+/rust-core/.cargo/config.toml
+/SoftBank cpe 安卓版.apk
+phone_*.png

@@ -69,8 +69,9 @@
     onAccounts:list=>{stale(version);for(const a of list){const old=profiles.find(x=>x.id===a.id);if(old){old.password=String(a.pass||'');if(!old.nameCustom)old.name=String(a.name||old.name);if(current?.id===old.id){current.password=old.password;current.name=old.name;}}}persist();},
     onDeviceName:name=>{stale(version);if(profiles.find(x=>x.id===p.id)?.nameCustom||p.nameCustom)return;const saved=profiles.find(x=>x.id===p.id);if(saved)saved.name=name;if(current?.id===p.id)current.name=name;p.name=name;persist();},wallpaper:restoreWallpaper});}
   async function status(){await ui('setAcLocalState',{status:online?'ok':loginBusy?'verifying':'fail',name:(current||selected())?.name||''});}
+  const isModernMode=mode=>mode==='air6'||mode==='zlt';
   async function probeSmsBadge(force){
-    if(!online||!api||current?.fhLine!=='air6'||activePage==='sms'||smsBadgeBusy)return;
+    if(!online||!api||!isModernMode(current?.fhLine)||activePage==='sms'||smsBadgeBusy)return;
     const now=Date.now();if(!force&&now<nextSmsBadge)return;
     smsBadgeBusy=true;nextSmsBadge=now+30000;const version=sessionVersion;
     try{await api.action({action:'smsBadgeProbe'});stale(version);}
@@ -97,17 +98,18 @@
       stale(version);try{AndroidCore.clearHttpSession?.(p.host);}catch(_){}const candidate=makeApi(p,version);await candidate.login(p.username,p.password);stale(version);
       candidate.setReconnect(p.reconnect);api=candidate;online=true;p.verified=true;p.authBlocked=false;p.authSchema=AUTH_SCHEMA;
       authenticated=true;
-      if(candidate.line?.mode)p.fhLine=candidate.line.mode==='air6'?'air6':['enc','legacy'].includes(candidate.line.mode)?'pro2':'pro';
+      if(candidate.line?.mode)p.fhLine=candidate.line.mode==='zlt'?'zlt':candidate.line.mode==='air6'?'air6':['enc','legacy'].includes(candidate.line.mode)?'pro2':'pro';
       save(p);
       retryAt=0;retryDelay=5000;retryBlocked=false;nextProbe=Date.now()+20000;nextLive=0;nextFull=0;
       const connectedScope=p.host+'|'+p.username;
-      if(!automatic||lastConnectedScope!==connectedScope)await ui('lanDeviceType',candidate.line?.mode==='air6'?'air6':'fh');
+      const uiDeviceType=candidate.line?.mode==='zlt'?'zlt':candidate.line?.mode==='air6'?'air6':'fh';
+      if(!automatic||lastConnectedScope!==connectedScope)await ui('lanDeviceType',uiDeviceType);
       lastConnectedScope=connectedScope;
       await state({automatic,syncProfiles:true,busy:false,success:true,message:'登录成功 · '+candidate.line.label});await config();await status();
-      await ui('setSuperMode',candidate.line?.mode!=='air6'&&/^superadmin$/i.test(p.username)?'1':'0');
-      if(candidate.line?.mode==='air6'){await probeSmsBadge(true);await probeOtaStatus(true);}
+      await ui('setSuperMode',!isModernMode(candidate.line?.mode)&&/^superadmin$/i.test(p.username)?'1':'0');
+      if(isModernMode(candidate.line?.mode)){await probeSmsBadge(true);if(candidate.line?.mode==='air6')await probeOtaStatus(true);}
       await refresh();
-      if(candidate.line?.mode==='air6')await api.action({action:'air6ReadControlSummary'});
+      if(isModernMode(candidate.line?.mode))await api.action({action:'air6ReadControlSummary'});
       if(activePage==='neighbor')await api.action({action:'switchPage',page:'neighbor'});
     }catch(e){
       if(e.code==='STALE'||version!==sessionVersion)return;
@@ -133,7 +135,7 @@
     const data=await api.sample({fresh:!!force||global,global,smsBadge:activePage!=='sms',onOverview:publish});stale(version);
     if(!published)await publish(data);
     const sec=refreshSec(current?.refreshSec);if(!nextFull)nextFull=sec>0?started+sec*1000:0;
-    if(current?.fhLine!=='air6'||!nextLive)nextLive=Date.now()+1000;
+    if(!isModernMode(current?.fhLine)||!nextLive)nextLive=Date.now()+1000;
   }
   async function live(){
     if(!api||!online||speedBusy)return;speedBusy=true;
@@ -142,7 +144,7 @@
     finally{speedBusy=false;if(version===sessionVersion&&Date.now()-started>=1000&&nextLive<=Date.now())nextLive=due+(Math.floor((Date.now()-due)/1000)+1)*1000;}
   }
   async function speedTick(){
-    if(!foreground||profileEditing||loginBusy||writing||!online||current?.fhLine!=='air6'||!current.refresh||speedBusy||Date.now()<nextLive)return;
+    if(!foreground||profileEditing||loginBusy||writing||!online||!isModernMode(current?.fhLine)||!current.refresh||speedBusy||Date.now()<nextLive)return;
     try{await live();}catch(e){if(['SESSION_EXPIRED','AUTH_REJECTED'].includes(e.code))await networkFailure(e);}
   }
   async function networkFailure(e){
@@ -259,7 +261,7 @@
       if(['smsList','smsGet'].includes(msg.action))return ui('smsUpdate',{type:msg.action==='smsGet'?'get':'list',error:message});
       const callback=msg.action==='air6TaskPreview'?'air6TaskPreviewData':msg.action==='air6Ota'?'air6OtaData':msg.action.startsWith('air6Advanced')?'air6AdvancedData':msg.action.startsWith('air6Extra')?'air6ExtraData':msg.action==='air6WifiLoad'?'air6WifiData':msg.action==='air6WifiSave'?'air6WifiResult':msg.action==='air6Clients'?'air6ClientsData':msg.action==='wanInfo'?'air6WanData':/^air6(ReadControls|Set|Unlock)/.test(msg.action)?'air6WriteResult':msg.action==='sendAtCommand'?'atResult':msg.action==='rebootDevice'?'air6RebootResult':null;
       if(callback)return ui(callback,{ok:false,message,output:message,requestId:msg.requestId,kind:msg.kind});
-      if(['smsSend','smsDelete','smsRead'].includes(msg.action)&&current?.fhLine==='air6')return ui('air6SmsResult',{ok:false,message,type:{smsSend:'send',smsDelete:'delete',smsRead:'read'}[msg.action],recv:msg.recv||[]});
+      if(['smsSend','smsDelete','smsRead'].includes(msg.action)&&isModernMode(current?.fhLine))return ui('air6SmsResult',{ok:false,message,type:{smsSend:'send',smsDelete:'delete',smsRead:'read'}[msg.action],recv:msg.recv||[]});
       throw Error(message);
     }
     const readOnly=['air6ExtraRead','air6AdvancedRead','air6ReadControls','air6ReadControlSummary','air6WifiLoad','air6Clients','wanInfo','smsList','smsGet','smsBadgeProbe','air6TaskPreview'].includes(msg.action)||msg.action==='air6Ota'&&msg.kind==='status';
@@ -309,7 +311,7 @@
         try{
           await refresh(resumed,true);stale(version);
           if(!foreground||profileEditing)return;
-          if(current.fhLine!=='air6'&&activePage==='control')await api.action({action:'switchPage',page:'control'});
+          if(!isModernMode(current.fhLine)&&activePage==='control')await api.action({action:'switchPage',page:'control'});
           if(!foreground||profileEditing)return;
           await ui('lanGlobalRefresh',{});
           nextSmsRefresh=Date.now()+10000;
@@ -323,7 +325,7 @@
           nextOtaPoll=Date.now()+otaPollMs;await api.action({action:'air6Ota',kind:'status',fresh:true});
         }
         if(version!==sessionVersion||!foreground||profileEditing||writing)return;
-        if(current.fhLine!=='air6'&&activePage==='overview'&&current.refresh&&Date.now()>=nextLive)await live();
+        if(!isModernMode(current.fhLine)&&activePage==='overview'&&current.refresh&&Date.now()>=nextLive)await live();
         else if(resumed&&['control','neighbor'].includes(activePage))await api.action({action:'switchPage',page:activePage});
         else if(activePage==='sms'&&(resumed||sec===0&&Date.now()>=nextSmsRefresh)){
           nextSmsRefresh=Date.now()+10000;await ui(resumed?'lanResumeSms':'lanAutoRefreshSms',{});
@@ -333,7 +335,7 @@
   }
   async function boot(){
     const page=N.assetRead('fhcpeweb.html'),adapter=N.assetRead('lan_ui.js'),images=N.assetRead('upstream_images.js'),css=N.assetRead('android_ui.css');
-    await __nloadHTML(page.replace('</head>','<style>'+css+'</style><script>'+images+'</'+'script></head>').replace('</body>','<script>'+N.assetRead('device_address.js')+'</'+'script><script>'+adapter+'</'+'script><script>'+N.assetRead('air6_automation.js')+'</'+'script><script>'+N.assetRead('air6_ui.js')+'</'+'script><script>'+N.assetRead('sms_cards.js')+'</'+'script></body>'));
+    await __nloadHTML(page.replace('</head>','<style>'+css+'</style><script>'+images+'</'+'script></head>').replace('</body>','<script>'+N.assetRead('device_address.js')+'</'+'script><script>'+adapter+'</'+'script><script>'+N.assetRead('air6_automation.js')+'</'+'script><script>'+N.assetRead('air6_ui.js')+'</'+'script><script>'+N.assetRead('zlt_ui.js')+'</'+'script><script>'+N.assetRead('sms_cards.js')+'</'+'script></body>'));
     await makeApi(selected()||{host:'192.168.8.1'},sessionVersion).initialize();
     const p=selected(),autoEligible=!!(p&&p.password&&!p.authBlocked);
     // Do not open a modal for a verified auto-login profile, even for a single

@@ -109,6 +109,12 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
 
+      - name: Update latest tag to current commit
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        run: |
+          git tag -f latest "$GITHUB_SHA"
+          git push -f origin refs/tags/latest
+
       - name: Publish rolling release on main
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -117,7 +123,14 @@ jobs:
           name: LinkTower Latest Build
           prerelease: true
           make_latest: "false"
-          generate_release_notes: true
+          body: |
+            自动构建的 `main` 分支最新预览版（Commit: `${{ github.sha }}`）。
+
+            - **Android 正式签名版**：下载 `LinkTower-release.apk` 直接安装。
+            - **Android 调试版**：`LinkTower-debug.apk`（仅开发调试使用）。
+            - **iOS 未签名版**：下载 `LinkTower-unsigned.ipa`，使用 AltStore / SideStore / Sideloadly 或自签工具安装。
+
+            查看全部提交记录：[Commits on main](https://github.com/${{ github.repository }}/commits/main)
           files: dist/*.apk
 
       - name: Publish tagged release

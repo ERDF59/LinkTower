@@ -130,7 +130,7 @@ jobs:
   build-ios:
     needs: detect-targets
     if: needs.detect-targets.outputs.has_ios == 'true'
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -148,7 +148,8 @@ jobs:
         working-directory: rust-core
         run: |
           rm -f .cargo/config.toml
-          cargo build --release --target aarch64-apple-ios
+          cargo rustc --lib --release --target aarch64-apple-ios --crate-type staticlib
+          ls -lh target/aarch64-apple-ios/release/liblinktower_core.a
 
       - name: Generate Xcode project if using XcodeGen
         if: hashFiles('ios/project.yml') != '' && hashFiles('ios/LinkTower.xcodeproj/project.pbxproj') == ''
@@ -164,6 +165,7 @@ jobs:
             -scheme LinkTower \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/LinkTower.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \

@@ -17,11 +17,6 @@ targets:
     sources:
       - path: LinkTower/Sources
       - path: LinkTower/Assets.xcassets
-      - path: LinkTower/Bridge
-        excludes:
-          - "*.h"
-    info:
-      path: LinkTower/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.linktower.cpe

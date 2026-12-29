@@ -155,8 +155,15 @@ jobs:
         if: hashFiles('ios/project.yml') != '' && hashFiles('ios/LinkTower.xcodeproj/project.pbxproj') == ''
         working-directory: ios
         run: |
-          brew install xcodegen
-          xcodegen generate
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip" -o "$RUNNER_TEMP/xcodegen.zip"
+            unzip -qo "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+            chmod +x "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+            "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
+            "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          else
+            xcodegen generate
+          fi
 
       - name: Archive & package unsigned IPA
         working-directory: ios

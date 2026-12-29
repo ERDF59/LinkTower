@@ -2,6 +2,21 @@
 
 **LinkTower** is a zero-WebView native Android 5G-A CPE console powered by a **Rust JNI core** (`linktower-core` → `liblinktower_core.so`) and **Kotlin Jetpack Compose** (Material 3 × Soft-OS).
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/dashboard.png" width="240" alt="Dashboard" /><br /><b>看板总览</b></td>
+    <td align="center"><img src="docs/screenshots/rf-telemetry.png" width="240" alt="RF Telemetry" /><br /><b>5G 射频工程参数</b></td>
+    <td align="center"><img src="docs/screenshots/radio-workshop.png" width="240" alt="Radio Workshop" /><br /><b>射频工坊</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ca-control.png" width="240" alt="Carrier Aggregation Control" /><br /><b>载波聚合控制</b></td>
+    <td align="center"><img src="docs/screenshots/band-roles.png" width="240" alt="P/S Band Roles" /><br /><b>主/辅载波权限 (P / S)</b></td>
+    <td align="center"><img src="docs/screenshots/tx-power.png" width="240" alt="TX Power & Multi-Cell Lock" /><br /><b>发射功率与多小区锁定</b></td>
+  </tr>
+</table>
+
 ## Supported Devices
 
 - **ZLT X300 GT** (`/cgi-bin/http.cgi` JSON UUID protocol): 5G-A/4G telemetry, multi-CC CA, 128-bit hex band locking, cell scan & lock, antenna modes, tri-band Wi-Fi 7 (2.4G/5G/6G), clients, SMS + OTP extraction + read sync, SIM/eSIM management, network config (APN/DHCP/DNS/IP passthrough/UPnP/DMZ/remote ports), Ping diagnostics, scheduled reboot, AT console, and FOTA checks.
@@ -12,10 +27,11 @@
 
 | Path | Description |
 | --- | --- |
-| `rust-core/` | Pure-Rust device engines, protocol crypto, SMS/PDU parsing, and JNI bridge |
+| `rust-core/` | Pure-Rust device engines, protocol crypto, SMS/PDU parsing, JNI bridge (Android), and C-FFI staticlib bridge (iOS) |
 | `linktower/` | Native Jetpack Compose Android app (`com.linktower.cpe`, Material 3, adaptive light/dark/dynamic themes) |
+| `ios/` | Native SwiftUI iOS 16+ app (`LinkTower`, XcodeGen `project.yml`, reusing `rust-core` via C-FFI) |
 | `app/` | Legacy WebView module (kept intact for reference) |
-| `.github/workflows/build-release.yml` | Automated CI/CD for Android APK (and iOS IPA when `ios/` project is present) |
+| `.github/workflows/build-release.yml` | Automated CI/CD for Android APK (signed when Secrets set) and iOS unsigned IPA |
 
 ## Local Build
 

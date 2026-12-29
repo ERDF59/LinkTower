@@ -40,7 +40,7 @@ jobs:
       - name: Set up Android SDK & NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-37.0 build-tools;35.0.0 ndk;28.2.13676358'
+          packages: 'platforms;android-37.0 build-tools;35.0.0 build-tools;36.0.0 platform-tools ndk;28.2.13676358'
 
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -142,7 +142,9 @@ jobs:
 
       - name: Build Rust static library for iOS
         working-directory: rust-core
-        run: cargo build --release --target aarch64-apple-ios
+        run: |
+          rm -f .cargo/config.toml
+          cargo build --release --target aarch64-apple-ios
 
       - name: Generate Xcode project if using XcodeGen
         if: hashFiles('ios/project.yml') != '' && hashFiles('ios/LinkTower.xcodeproj/project.pbxproj') == ''
@@ -160,6 +162,8 @@ jobs:
             -sdk iphoneos \
             -archivePath "$RUNNER_TEMP/LinkTower.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
             archive
           mkdir -p "$RUNNER_TEMP/ipa/Payload" ../dist
           cp -R "$RUNNER_TEMP/LinkTower.xcarchive/Products/Applications/LinkTower.app" "$RUNNER_TEMP/ipa/Payload/"

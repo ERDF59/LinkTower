@@ -1,4 +1,5 @@
 pub mod air6;
+pub mod ffi_c;
 pub mod fiberhome;
 pub mod model;
 pub mod session;
@@ -6,25 +7,35 @@ pub mod transport;
 pub mod util;
 pub mod zlt;
 
+#[cfg(target_os = "android")]
 use jni::objects::{JClass, JObject, JString};
+#[cfg(target_os = "android")]
 use jni::sys::{jboolean, jlong, jstring};
+#[cfg(target_os = "android")]
 use jni::JNIEnv;
+#[cfg(target_os = "android")]
 use serde_json::{json, Value};
+#[cfg(target_os = "android")]
 use std::cell::RefCell;
 
+#[cfg(target_os = "android")]
 use crate::model::ApiEnvelope;
+#[cfg(target_os = "android")]
 use crate::transport::JniTransport;
 
+#[cfg(target_os = "android")]
 fn get_str(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s).map(|v| v.into()).unwrap_or_default()
 }
 
+#[cfg(target_os = "android")]
 fn to_jstring(env: &mut JNIEnv, s: &str) -> jstring {
     env.new_string(s)
         .map(|js| js.into_raw())
         .unwrap_or(std::ptr::null_mut())
 }
 
+#[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeVersion(
     mut env: JNIEnv,
@@ -33,6 +44,7 @@ pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeVersion
     to_jstring(&mut env, env!("CARGO_PKG_VERSION"))
 }
 
+#[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeConnect<'local>(
     mut env: JNIEnv<'local>,
@@ -59,6 +71,7 @@ pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeConnect
     to_jstring(&mut env, &out)
 }
 
+#[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeSample<'local>(
     mut env: JNIEnv<'local>,
@@ -80,6 +93,7 @@ pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeSample<
     to_jstring(&mut env, &out)
 }
 
+#[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeSpeed<'local>(
     mut env: JNIEnv<'local>,
@@ -100,6 +114,7 @@ pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeSpeed<'
     to_jstring(&mut env, &out)
 }
 
+#[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeExecute<'local>(
     mut env: JNIEnv<'local>,
@@ -125,6 +140,7 @@ pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeExecute
     to_jstring(&mut env, &out)
 }
 
+#[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_linktower_cpe_core_LinkTowerNative_nativeDisconnect(
     _env: JNIEnv,

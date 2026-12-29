@@ -1,0 +1,43 @@
+name: LinkTower
+options:
+  bundleIdPrefix: com.linktower
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "200001"
+targets:
+  LinkTower:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: LinkTower/Sources
+      - path: LinkTower/Assets.xcassets
+      - path: LinkTower/Bridge
+        excludes:
+          - "*.h"
+    info:
+      path: LinkTower/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.linktower.cpe
+        PRODUCT_NAME: LinkTower
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: LinkTower/Bridge/linktower_core.h
+        HEADER_SEARCH_PATHS: "$(inherited) $(PROJECT_DIR)/LinkTower/Bridge"
+        LIBRARY_SEARCH_PATHS: "$(inherited) $(PROJECT_DIR)/../rust-core/target/aarch64-apple-ios/release"
+        OTHER_LDFLAGS: "$(inherited) -llinktower_core -lresolv"
+        ENABLE_BITCODE: "NO"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: "NO"
+        INFOPLIST_FILE: LinkTower/Info.plist
+        DEVELOPMENT_LANGUAGE: zh-Hans
+        SUPPORTED_PLATFORMS: iphoneos
+        CODE_SIGNING_ALLOWED: "NO"
+    dependencies:
+      - sdk: Foundation.framework
+      - sdk: Security.framework

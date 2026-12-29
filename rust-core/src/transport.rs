@@ -54,11 +54,13 @@ pub trait HttpTransport {
 }
 
 /// JNI-backed transport calling Kotlin `com.linktower.cpe.core.OkHttpTransport.execute`.
+#[cfg(target_os = "android")]
 pub struct JniTransport<'a, 'local, 'obj> {
     pub env: std::cell::RefCell<&'a mut jni::JNIEnv<'local>>,
     pub target: &'obj jni::objects::JObject<'local>,
 }
 
+#[cfg(target_os = "android")]
 impl<'a, 'local, 'obj> HttpTransport for JniTransport<'a, 'local, 'obj> {
     fn execute(
         &self,

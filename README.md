@@ -13,14 +13,14 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/dashboard.png" width="240" alt="看板总览" /><br /><b>看板总览</b></td>
-    <td align="center"><img src="docs/screenshots/rf-telemetry.png" width="240" alt="5G 射频工程参数" /><br /><b>5G 射频工程参数</b></td>
-    <td align="center"><img src="docs/screenshots/radio-workshop.png" width="240" alt="射频工坊" /><br /><b>射频工坊</b></td>
+    <td align="center"><img src="docs/screenshots/01-dashboard.png" width="240" alt="看板总览" /><br /><b>看板总览</b></td>
+    <td align="center"><img src="docs/screenshots/02-rf-telemetry.png" width="240" alt="5G 射频工程参数" /><br /><b>5G 射频工程参数</b></td>
+    <td align="center"><img src="docs/screenshots/03-radio-workshop.png" width="240" alt="射频工坊" /><br /><b>射频工坊</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/ca-control.png" width="240" alt="载波聚合控制" /><br /><b>载波聚合控制</b></td>
-    <td align="center"><img src="docs/screenshots/band-roles.png" width="240" alt="主/辅载波权限 (P / S)" /><br /><b>主/辅载波权限 (P / S)</b></td>
-    <td align="center"><img src="docs/screenshots/tx-power.png" width="240" alt="发射功率与多小区锁定" /><br /><b>发射功率与多小区锁定</b></td>
+    <td align="center"><img src="docs/screenshots/04-ca-control.png" width="240" alt="载波聚合控制" /><br /><b>载波聚合控制</b></td>
+    <td align="center"><img src="docs/screenshots/05-band-roles.png" width="240" alt="主/辅载波权限 (P / S)" /><br /><b>主/辅载波权限 (P / S)</b></td>
+    <td align="center"><img src="docs/screenshots/06-tx-power.png" width="240" alt="发射功率与多小区锁定" /><br /><b>发射功率与多小区锁定</b></td>
   </tr>
 </table>
 

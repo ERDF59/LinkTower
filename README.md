@@ -9,8 +9,6 @@
 
 ## 实机预览图
 
-> 以下截图均已移除手机状态栏、底部手势栏、个人设备备注与小区 PCI 等隐私信息。
-
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/01-dashboard.png" width="240" alt="看板总览" /><br /><b>看板总览</b></td>

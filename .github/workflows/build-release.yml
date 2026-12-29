@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   detect-targets:
     runs-on: ubuntu-latest
@@ -106,7 +110,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish rolling release on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -126,7 +130,7 @@ jobs:
   build-ios:
     needs: detect-targets
     if: needs.detect-targets.outputs.has_ios == 'true'
-    runs-on: macos-15
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
 
@@ -177,7 +181,7 @@ jobs:
           if-no-files-found: error
 
       - name: Attach IPA to rolling release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
